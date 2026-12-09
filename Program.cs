@@ -24,6 +24,19 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+var seedOnly = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
+var shouldSeed = seedOnly || app.Environment.IsDevelopment();
+if (shouldSeed)
+{
+    await DbSeeder.SeedAsync(app.Services, app.Logger);
+}
+
+if (seedOnly)
+{
+    app.Logger.LogInformation("Seed-only run complete; exiting.");
+    return;
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

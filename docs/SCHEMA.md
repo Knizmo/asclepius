@@ -108,6 +108,15 @@ Indexes:
 
 All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and avoid multiple cascade paths through `AspNetUsers`. Identity's own join tables keep default Identity cascades.
 
+## Synthetic Seed (W1-03)
+
+- Seeder: `Data/DbSeeder.cs` (Bogus), deterministic `Randomizer.Seed = 42`.
+- Idempotent: exits early when `Patients` already has rows; users/roles checked individually.
+- SQL Server only.
+- Generated volume (verified): 3,200 `Patients`, 6,442 `MedicalRecords`, 220 `AuditLogs`, 9 `AspNetUsers` (1 admin + 8 doctors), 3 roles.
+- Synthetic markers: patient names prefixed `[SYNTHETIC]`, national IDs `SYN-000001`..`SYN-003200` (hash stored in `NationalIdHash`, placeholder ciphertext in `EncryptedNationalId`).
+- Medical fields stored as `PLAIN_PENDING_ENCRYPTION:*` placeholders until `[W2-02]`.
+
 ## Diagram Alignment Summary
 
 | Diagram source | Schema mapping |
