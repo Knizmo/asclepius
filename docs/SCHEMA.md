@@ -1,6 +1,6 @@
-# Asclepius — EF Core Schema (W1-02)
+# Asclepius — EF Core Schema (SQL Server)
 
-Frozen schema for Week 1. Generated as `InitialCreate` migration (`20261209103342_InitialCreate`) and applied to SQLite (`Data Source=app.db`). Database files are local-only and gitignored.
+Frozen schema for Week 1. Generated as `InitialCreate` migration and targeted at **SQL Server** (`UseSqlServer`). Database is local/dev per developer (LocalDB / SQL Server / Docker); connection string lives in `appsettings.Development.json` (gitignored).
 
 **1-to-1 alignment** with `docs/diagrams/classes_diagram.puml` is preserved for all diagram fields. Issue #2 also requires a SecurityAlert status and a linkable audit/user context; those are satisfied by `Status` and the explicit `TargetUserId` FK (diagram fields unchanged).
 
@@ -8,30 +8,30 @@ Frozen schema for Week 1. Generated as `InitialCreate` migration (`2026120910334
 
 ### `AspNetUsers` (`ApplicationUser : IdentityUser<Guid>`)
 
-| Column | Type (SQLite) | Null | Notes |
+| Column | SQL Server type | Null | Notes |
 | --- | --- | --- | --- |
-| `Id` | TEXT (Guid) | No | PK. Diagram: `Guid Id`. |
-| `FullName` | TEXT(200) | No | Diagram field. |
-| `Role` | TEXT(50) | No | Diagram field. Mirrors RBAC role label; authoritative roles via Identity roles in W2-01. |
-| `IsSecurityLocked` | INTEGER(bool) | No | Diagram field. Watchdog sets true on high risk. |
-| `LockedAt` | TEXT(DateTime) | Yes | Diagram field. |
-| + Identity columns |  |  | `UserName`, `Email`, `PasswordHash`, lockout, etc. |
+| `Id` | uniqueidentifier | No | PK. Diagram: `Guid Id`. |
+| `FullName` | nvarchar(200) | No | Diagram field. |
+| `Role` | nvarchar(50) | No | Diagram field. Mirrors RBAC role label; authoritative roles via Identity roles in W2-01. |
+| `IsSecurityLocked` | bit | No | Diagram field. Watchdog sets true on high risk. |
+| `LockedAt` | datetime2 | Yes | Diagram field. |
+| + Identity columns | nvarchar/datetimeoffset/bit/int |  | `UserName`, `Email`, `PasswordHash`, lockout, etc. |
 
-Indexes: Identity defaults (`UserNameIndex` unique, `EmailIndex`).
+Indexes: Identity defaults (`UserNameIndex` unique filtered, `EmailIndex`).
 
 ## Domain Tables
 
 ### `Patients` (`Patient`)
 
-| Column | Type (SQLite) | Null | Notes |
+| Column | SQL Server type | Null | Notes |
 | --- | --- | --- | --- |
-| `Id` | INTEGER | No | PK, autoincrement. |
-| `NationalIdHash` | TEXT(128) | No | Diagram field. Searchable hash. |
-| `EncryptedNationalId` | TEXT | No | Diagram field. Ciphertext. |
-| `FullName` | TEXT(200) | No | |
-| `DateOfBirth` | TEXT(DateTime) | No | |
-| `BloodType` | TEXT(10) | No | |
-| `AssignedDoctorId` | TEXT(Guid) | No | FK -> `AspNetUsers.Id`. |
+| `Id` | int (identity) | No | PK. |
+| `NationalIdHash` | nvarchar(128) | No | Diagram field. Searchable hash. |
+| `EncryptedNationalId` | nvarchar(max) | No | Diagram field. Ciphertext. |
+| `FullName` | nvarchar(200) | No | |
+| `DateOfBirth` | datetime2 | No | |
+| `BloodType` | nvarchar(10) | No | |
+| `AssignedDoctorId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
 
 Relationships:
 - `Patient.AssignedDoctorId` -> `AspNetUsers.Id` (`ApplicationUser.AssignedPatients`), **Restrict**.
@@ -42,14 +42,14 @@ Indexes:
 
 ### `MedicalRecords` (`MedicalRecord`)
 
-| Column | Type (SQLite) | Null | Notes |
+| Column | SQL Server type | Null | Notes |
 | --- | --- | --- | --- |
-| `Id` | INTEGER | No | PK, autoincrement. |
-| `PatientId` | INTEGER | No | FK -> `Patients.Id`. |
-| `DoctorId` | TEXT(Guid) | No | FK -> `AspNetUsers.Id`. |
-| `EncryptedDiagnosis` | TEXT | No | Ciphertext only. |
-| `EncryptedPrescription` | TEXT | No | Ciphertext only. |
-| `CreatedAt` | TEXT(DateTime) | No | |
+| `Id` | int (identity) | No | PK. |
+| `PatientId` | int | No | FK -> `Patients.Id`. |
+| `DoctorId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
+| `EncryptedDiagnosis` | nvarchar(max) | No | Ciphertext only. |
+| `EncryptedPrescription` | nvarchar(max) | No | Ciphertext only. |
+| `CreatedAt` | datetime2 | No | |
 
 Relationships:
 - `MedicalRecord.PatientId` -> `Patients.Id` (`Patient.MedicalRecords`), **Restrict**.
@@ -62,15 +62,15 @@ Indexes:
 
 ### `AuditLogs` (`AuditLog`)
 
-| Column | Type (SQLite) | Null | Notes |
+| Column | SQL Server type | Null | Notes |
 | --- | --- | --- | --- |
-| `Id` | INTEGER(long) | No | PK, autoincrement. |
-| `UserId` | TEXT(Guid) | No | FK -> `AspNetUsers.Id`. |
-| `PatientIdAccessed` | INTEGER | Yes | FK -> `Patients.Id` (null for bulk/non-patient actions). |
-| `ActionType` | TEXT(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`. |
-| `IpAddress` | TEXT(64) | No | |
-| `Timestamp` | TEXT(DateTime) | No | |
-| `RecordsAffectedCount` | INTEGER | No | |
+| `Id` | bigint (identity) | No | PK. |
+| `UserId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
+| `PatientIdAccessed` | int | Yes | FK -> `Patients.Id` (null for bulk/non-patient actions). |
+| `ActionType` | nvarchar(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`. |
+| `IpAddress` | nvarchar(64) | No | |
+| `Timestamp` | datetime2 | No | |
+| `RecordsAffectedCount` | int | No | |
 
 Relationships:
 - `AuditLog.UserId` -> `AspNetUsers.Id` (`ApplicationUser.AuditLogs`), **Restrict**.
@@ -84,16 +84,16 @@ Indexes:
 
 ### `SecurityAlerts` (`SecurityAlert`)
 
-| Column | Type (SQLite) | Null | Notes |
+| Column | SQL Server type | Null | Notes |
 | --- | --- | --- | --- |
-| `Id` | INTEGER | No | PK, autoincrement. |
-| `TargetUserId` | TEXT(Guid) | No | FK -> `AspNetUsers.Id`. |
-| `Severity` | TEXT(50) | No | e.g. Low/Medium/High/Critical. |
-| `Reason` | TEXT(500) | No | Plain-English reason. |
-| `AnomalyScore` | REAL(double) | No | 0..1 score from watchdog. |
-| `IsResolved` | INTEGER(bool) | No | |
-| `DetectedAt` | TEXT(DateTime) | No | |
-| `Status` | TEXT(30) | No | Issue #2 acceptance field; default `Open`. |
+| `Id` | int (identity) | No | PK. |
+| `TargetUserId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
+| `Severity` | nvarchar(50) | No | e.g. Low/Medium/High/Critical. |
+| `Reason` | nvarchar(500) | No | Plain-English reason. |
+| `AnomalyScore` | float | No | 0..1 score from watchdog. |
+| `IsResolved` | bit | No | |
+| `DetectedAt` | datetime2 | No | |
+| `Status` | nvarchar(30) | No | Issue #2 acceptance field; default `Open`. |
 
 Relationships:
 - `SecurityAlert.TargetUserId` -> `AspNetUsers.Id` (`ApplicationUser.SecurityAlerts`), **Restrict**.
@@ -106,7 +106,7 @@ Indexes:
 
 ## Cascade / Delete Rules
 
-All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and avoid multiple cascade paths through `AspNetUsers`. Identity's own join tables keep default cascades from the Identity model.
+All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and avoid multiple cascade paths through `AspNetUsers`. Identity's own join tables keep default Identity cascades.
 
 ## Diagram Alignment Summary
 

@@ -483,7 +483,6 @@ $RECYCLE.BIN/
 
 # Asclepius local/dev artifacts
 *.db
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
+*.db-shm
+*.db-wal
 appsettings.Development.json

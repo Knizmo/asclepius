@@ -10,7 +10,7 @@ The core idea: every patient-record access is audited, sensitive fields are encr
 
 - ASP.NET Core MVC solution with Doctor, Patient, and Admin views.
 - EF Core models for `Patient`, `MedicalRecord`, `AuditLog`, and `SecurityAlert`.
-- SQL Server / SQLite persistence with a frozen schema and initial migration.
+- SQL Server persistence with a frozen schema and initial migration.
 - 3,000+ synthetic patient records generated with Bogus.
 - ASP.NET Core Identity with RBAC: Admin, Doctor, Patient.
 - Column-level encryption (AES / DataProtection) for sensitive medical fields.
@@ -35,7 +35,7 @@ The core idea: every patient-record access is audited, sensitive fields are encr
 | --- | --- | --- |
 | Web | ASP.NET Core MVC | Server-rendered clinical and admin UI |
 | Data | EF Core (Code First) | Models, migrations, queries |
-| Database | SQL Server (primary) / SQLite (local demo) | Persistence |
+| Database | SQL Server (LocalDB / Express / Docker) | Persistence |
 | Identity | ASP.NET Core Identity | Users, roles, lockout |
 | Crypto | AES / ASP.NET Core DataProtection | Column-level field encryption |
 | Test data | Bogus | 3,000+ synthetic patients and records |

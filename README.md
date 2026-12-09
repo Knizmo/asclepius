@@ -7,16 +7,56 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - [Project Overview](docs/OVERVIEW.md)
 - [Proposed Structure](docs/STRUCTURE.md)
 - [Team Workflow](docs/WORKFLOW.md)
+- [Database Schema](docs/SCHEMA.md)
+- [UML Diagrams](docs/diagrams/)
 
-## Local Run
+## Tech Stack
+
+- ASP.NET Core MVC (.NET 10)
+- EF Core (Code First) + SQL Server
+- ASP.NET Core Identity (RBAC: Admin / Doctor / Patient)
+- Bogus (synthetic data)
+- AI Watchdog (ML.NET or LLM API, prototyped in Week 1)
+
+## Prerequisites
+
+- .NET 10 SDK
+- SQL Server (one of):
+  - SQL Server LocalDB (Windows)
+  - SQL Server Express / Developer
+  - SQL Server in Docker (Linux/macOS/Windows)
+
+## Local Setup
+
+1. Configure a SQL Server connection string in `appsettings.Development.json` (this file is gitignored):
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=AsclepiusDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+  }
+}
+```
+
+Linux/macOS Docker example:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost,1433;Database=AsclepiusDb;User Id=sa;Password=<YourStrong!Passw0rd>;TrustServerCertificate=True;MultipleActiveResultSets=true"
+  }
+}
+```
+
+2. Restore, apply migrations, and run:
 
 ```bash
 dotnet restore
-dotnet build
+dotnet ef database update
 dotnet run
 ```
 
-Requires .NET 10 SDK. Default local DB is SQLite (`Data Source=app.db`) configured via `ConnectionStrings:DefaultConnection`.
+> SQL Server only. `dotnet ef database update` must run against a reachable SQL Server instance.
 
 ## Team
 

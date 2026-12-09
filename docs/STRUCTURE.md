@@ -22,7 +22,10 @@ Asclepius/
 │       └── Clinical/                     # Knizmo
 ├── Data/
 │   ├── ApplicationDbContext.cs           # Yushi5058
-│   ├── Migrations/                       # Yushi5058 ONLY (migration lock)
+│   ├── Migrations/                       # Yushi5058 ONLY (migration lock); SQL Server InitialCreate
+│   │   ├── <timestamp>_InitialCreate.cs
+│   │   ├── <timestamp>_InitialCreate.Designer.cs
+│   │   └── ApplicationDbContextModelSnapshot.cs
 │   ├── Seeders/
 │   │   ├── IdentitySeeder.cs             # Yushi5058
 │   │   └── SyntheticPatientSeeder.cs     # Yushi5058
