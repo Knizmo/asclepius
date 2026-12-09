@@ -57,6 +57,28 @@ dotnet ef database update
 dotnet run
 ```
 
+## Synthetic Data Seeder (W1-03)
+
+Deterministic Bogus seeder (`Data/DbSeeder.cs`, fixed `Randomizer.Seed = 42`) runs automatically in Development or explicitly:
+
+```bash
+dotnet run -- --seed
+```
+
+Behavior:
+- Idempotent: skips synthetic patient/record/log generation when `Patients` already contains rows (safe to re-run).
+- SQL Server only (project standardized on SQL Server per #2 audit).
+- Seeds roles (`Admin`, `Doctor`, `Patient`), demo users (1 admin, 8 doctors, 3 patient accounts), **3,200 synthetic patients** (`[SYNTHETIC]` names, `SYN-000001`..`SYN-003200` IDs), 1-3 medical records per patient, and 220 baseline audit logs.
+- Medical record diagnosis/prescription values are placeholder-prefixed (`PLAIN_PENDING_ENCRYPTION:`) until `[W2-02]` encryption lands.
+
+Seeded demo accounts (local dev only):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@asclepius.local` | `Asclepius!Passw0rd123` |
+| Doctor | `dr.01@asclepius.local` .. `dr.08@asclepius.local` | `Asclepius!Passw0rd123` |
+| Patient | `patient.01@asclepius.local` .. `patient.03@asclepius.local` | `Asclepius!Passw0rd123` |
+
 > SQL Server only. `dotnet ef database update` must run against a reachable SQL Server instance.
 
 ## Team
