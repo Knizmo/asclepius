@@ -8,6 +8,7 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - [Proposed Structure](docs/STRUCTURE.md)
 - [Team Workflow](docs/WORKFLOW.md)
 - [Database Schema](docs/SCHEMA.md)
+- [Database Setup & Migrations](docs/DATABASE.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack

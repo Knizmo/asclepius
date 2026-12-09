@@ -31,6 +31,8 @@
 
 ## Developer Onboarding / Binôme Setup (SQL Server)
 
+Full step-by-step: **[docs/DATABASE.md](DATABASE.md)** (container setup, connection string, migrations, troubleshooting).
+
 - **SQL Server only.** Use LocalDB (Windows), SQL Server Express/Developer, or SQL Server in Docker (Linux/macOS).
 - Each dev configures a local connection string in `appsettings.Development.json` (gitignored), never in committed `appsettings.json` secrets.
 - After pulling `main` (or after a migration PR merges), both **Yushi5058** and **Knizmo** must run:
