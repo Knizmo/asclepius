@@ -29,6 +29,20 @@
 - If Knizmo needs a schema change, open/comment on the relevant issue describing the requirement; Yushi5058 adds the migration.
 - Prevents concurrent edits to the EF Core snapshot and conflicting migration IDs.
 
+## Developer Onboarding / Binôme Setup (SQL Server)
+
+- **SQL Server only.** Use LocalDB (Windows), SQL Server Express/Developer, or SQL Server in Docker (Linux/macOS).
+- Each dev configures a local connection string in `appsettings.Development.json` (gitignored), never in committed `appsettings.json` secrets.
+- After pulling `main` (or after a migration PR merges), both **Yushi5058** and **Knizmo** must run:
+
+```bash
+dotnet restore
+dotnet ef database update
+```
+
+- If SQL Server is unreachable, fix the local connection string / container first; do not switch providers.
+- Migration PRs must include `Data/Migrations/*` and `ApplicationDbContextModelSnapshot.cs` and carry the `migration-lock` label.
+
 ## 4-Week Execution Order
 
 | Order | Issue | Week | Task | Owner | Depends on |

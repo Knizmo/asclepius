@@ -3,7 +3,7 @@ autonumber
 actor "Compromised Doctor" as Doc
 participant "ClinicalController" as Ctrl
 participant "AuditService" as Audit
-database "SQL Database" as DB
+database "SQL Server Database" as DB
 participant "AiWatchdogService" as AI
 actor "Security Admin" as Admin
 
