@@ -1,0 +1,78 @@
+@startuml Asclepius_ClassDiagram
+skinparam classAttributeIconSize 0
+
+class ApplicationUser {
+  +Guid Id
+  +string FullName
+  +string Role
+  +bool IsSecurityLocked
+  +DateTime? LockedAt
+}
+
+class Patient {
+  +int Id
+  +string NationalIdHash
+  +string EncryptedNationalId
+  +string FullName
+  +DateTime DateOfBirth
+  +string BloodType
+  +string AssignedDoctorId
+}
+
+class MedicalRecord {
+  +int Id
+  +int PatientId
+  +string DoctorId
+  +string EncryptedDiagnosis
+  +string EncryptedPrescription
+  +DateTime CreatedAt
+}
+
+class AuditLog {
+  +long Id
+  +string UserId
+  +int? PatientIdAccessed
+  +string ActionType
+  +string IpAddress
+  +DateTime Timestamp
+  +int RecordsAffectedCount
+}
+
+class SecurityAlert {
+  +int Id
+  +string TargetUserId
+  +string Severity
+  +string Reason
+  +double AnomalyScore
+  +bool IsResolved
+  +DateTime DetectedAt
+}
+
+interface IEncryptionService {
+  +string Encrypt(string plainText)
+  +string Decrypt(string cipherText)
+}
+
+interface IAuditService {
+  +Task LogAsync(string userId, int? patientId, string action, int count)
+}
+
+interface IAiWatchdogService {
+  +Task EvaluateRecentLogsAsync()
+}
+
+interface IDlpExportService {
+  +Task<byte[]> ExportMaskedCsvAsync(IEnumerable<Patient> patients, string requestedByUserId)
+}
+
+ApplicationUser "1" -- "0..*" Patient : assignedDoctor >
+Patient "1" *-- "0..*" MedicalRecord : has >
+ApplicationUser "1" -- "0..*" AuditLog : generates >
+ApplicationUser "1" -- "0..*" SecurityAlert : flagged in >
+
+MedicalRecord ..> IEncryptionService : encrypted via
+IAiWatchdogService ..> AuditLog : reads
+IAiWatchdogService ..> SecurityAlert : creates
+IAiWatchdogService ..> ApplicationUser : locks
+IDlpExportService ..> IAuditService : logs export
+@enduml
