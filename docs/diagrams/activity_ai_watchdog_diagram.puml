@@ -1,0 +1,48 @@
+@startuml Asclepius_Activity_AI_Watchdog
+title Activity Diagram 2: AI Watchdog Background Auditing Loop
+
+|AI Watchdog Service|
+start
+:Wake Up on Scheduled Interval (e.g., Every 60s);
+
+|SQL Database|
+:Query Unscanned AuditLogs (Sliding Time Window);
+
+|AI Watchdog Service|
+if (New Logs Found?) then (no)
+  :Sleep Until Next Cycle;
+  stop
+else (yes)
+endif
+
+:Group Logs by UserId & Extract Features\n(Request Frequency, Records Exported, Hour of Day, Failed Auth);
+
+:Run Anomaly Scoring Model\n(ML.NET Spike Detection / Risk Scorer);
+
+if (AnomalyScore > High-Risk Threshold?) then (no)
+  if (AnomalyScore > Warning Threshold?) then (yes)
+    |SQL Database|
+    :Insert Low/Medium SecurityAlert (IsResolved = false);
+  else (Normal Behavior)
+  endif
+  |AI Watchdog Service|
+  :Mark Logs as Audited;
+  stop
+
+else (High Risk Detected!)
+  |SQL Database|
+  fork
+    :Insert High/Critical SecurityAlert\n(TargetUserId, Score, Plain-English Reason);
+  fork again
+    :Update AspNetUsers\nSET IsSecurityLocked = true, LockedAt = Now;
+  end fork
+
+  |Admin Security Dashboard|
+  :Surface Active Alert Banner & Locked User Badge;
+
+  |AI Watchdog Service|
+  :Mark Logs as Audited;
+endif
+
+stop
+@enduml

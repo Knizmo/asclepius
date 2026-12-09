@@ -1,0 +1,40 @@
+@startuml Asclepius_SequenceDiagram
+autonumber
+actor "Compromised Doctor" as Doc
+participant "ClinicalController" as Ctrl
+participant "AuditService" as Audit
+database "SQL Database" as DB
+participant "AiWatchdogService" as AI
+actor "Security Admin" as Admin
+
+Doc -> Ctrl : GET /Clinical/ExportAll (Bulk Request: 250 records)
+activate Ctrl
+
+Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT", 250)
+activate Audit
+Audit -> DB : INSERT INTO AuditLogs
+Audit --> Ctrl : Logged
+deactivate Audit
+
+Ctrl --> Doc : HTTP 429 Too Many Requests (DLP Rate Limit Blocked)
+deactivate Ctrl
+
+== Asynchronous AI Watchdog Scan ==
+
+AI -> DB : SELECT recent AuditLogs (last 5 mins)
+activate AI
+DB --> AI : Returns 250 export attempts by doctorId
+
+AI -> AI : Calculate anomaly score\n(Volume spike + off-hours check)
+
+alt Anomaly Score > High Risk Threshold
+  AI -> DB : INSERT INTO SecurityAlerts (Severity="High", Score=0.96)
+  AI -> DB : UPDATE AspNetUsers SET IsSecurityLocked = true
+end
+deactivate AI
+
+== Admin Response ==
+
+Admin -> DB : Views Admin Security Dashboard
+DB --> Admin : Displays High-Severity Alert & Locked Account
+@enduml

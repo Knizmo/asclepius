@@ -1,0 +1,67 @@
+@startuml Asclepius_Activity_Doctor_Backend
+title Activity Diagram 1: Doctor & Backend Request Lifecycle
+
+|Doctor|
+start
+:Submit Login Credentials;
+
+|ASP.NET Core Backend|
+:Verify Identity & Password;
+if (Account Exists & Valid?) then (no)
+  :Log "LOGIN_FAIL" in AuditLogs;
+  |Doctor|
+  :Show Invalid Login Error;
+  stop
+else (yes)
+endif
+
+if (IsSecurityLocked == true?) then (yes)
+  |Doctor|
+  :Display "Account Suspended by Security";
+  stop
+else (no)
+endif
+
+|Doctor|
+:Select Action (View Record / Add Diagnosis / Export CSV);
+
+|ASP.NET Core Backend|
+if (Action Type?) then (View / Edit Record)
+  :Check RBAC & AssignedDoctorId;
+  if (Authorized for Patient?) then (no)
+    :Log "UNAUTHORIZED_ACCESS" in AuditLogs;
+    |Doctor|
+    :Return HTTP 403 Forbidden;
+    stop
+  else (yes)
+    if (Editing Diagnosis?) then (yes)
+      :Encrypt Diagnosis & Prescription (IEncryptionService);
+      :Save Ciphertext to MedicalRecords;
+      :Log "EDIT_RECORD" in AuditLogs;
+    else (View Only)
+      :Fetch Ciphertext from MedicalRecords;
+      :Decrypt Fields in Memory;
+      :Log "VIEW_RECORD" in AuditLogs;
+    endif
+    |Doctor|
+    :Render Decrypted Patient Chart;
+  endif
+
+else (Export CSV / DLP)
+  :Check DLP Bulk Rate Limit (Requests / Hour);
+  if (Exceeds Safe Export Threshold?) then (yes)
+    :Log "BULK_EXPORT_BLOCKED" (RecordsAffectedCount);
+    |Doctor|
+    :Return HTTP 429 Too Many Requests;
+    stop
+  else (no)
+    :Fetch Allowed Patient Records;
+    :Mask PII (National ID, Phone, Exact Address);
+    :Log "SAFE_EXPORT" in AuditLogs;
+    |Doctor|
+    :Download Anonymized CSV File;
+  endif
+endif
+
+stop
+@enduml
