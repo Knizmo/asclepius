@@ -15,7 +15,7 @@ The core idea: every patient-record access is audited, sensitive fields are encr
 - ASP.NET Core Identity with RBAC: Admin, Doctor, Patient.
 - Column-level encryption (AES / DataProtection) for sensitive medical fields.
 - Automatic audit capture of user, patient accessed, action, timestamp, and IP.
-- AI Watchdog spike (ML.NET vs LLM API) leading to anomaly detection and automatic account lockout.
+- AI Watchdog (ML.NET anomaly detection with LLM-written alert text, prototyped in Week 1) leading to automatic account lockout.
 - DLP safe export: PII-masked CSV/PDF and bulk-download rate limiting.
 - Admin security dashboard: alerts, audit log table, account lock/unlock.
 - "Simulate Bulk Data Theft" demo trigger and final security verification.
@@ -39,7 +39,7 @@ The core idea: every patient-record access is audited, sensitive fields are encr
 | Identity | ASP.NET Core Identity | Users, roles, lockout |
 | Crypto | AES / ASP.NET Core DataProtection | Column-level field encryption |
 | Test data | Bogus | 3,000+ synthetic patients and records |
-| AI watchdog | ML.NET or LLM API (prototyped in Week 1) | Audit anomaly detection |
+| AI watchdog | ML.NET (detection) + Groq LLM API (alert wording only) | Audit anomaly detection and alert text |
 | Exports | CSV / PDF generation with masking | DLP-safe downloads |
 | GitHub | Issues, milestones, labels, PRs | Four-week execution pipeline |
 
