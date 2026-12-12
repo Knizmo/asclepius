@@ -4,8 +4,11 @@ using System.Text.Json;
 
 namespace Asclepius.Services.AI.Spike;
 
-/// <summary>The message for an alert, and whether the LLM wrote it or the fallback template did.</summary>
-public record AlertText(string Text, bool FromLlm);
+/// <summary>
+/// The message for an alert, and whether the LLM wrote it or the fallback template did.
+/// Problem says why the template was used when a key was set but the call failed (null otherwise).
+/// </summary>
+public record AlertText(string Text, bool FromLlm, string? Problem = null);
 
 /// <summary>
 /// Step 7 of issue #4: the LLM only writes the words. The detection already happened.
@@ -13,7 +16,7 @@ public record AlertText(string Text, bool FromLlm);
 /// It never holds patient names or medical data.
 /// If the key is missing or the call fails or is slow, a fixed template is used, so an alert always has text.
 /// </summary>
-public sealed class AlertTextWriter(HttpClient http, string? apiKey, string model = "llama-3.1-8b-instant")
+public sealed class AlertTextWriter(HttpClient http, string? apiKey, string model = "openai/gpt-oss-20b")
 {
     private const string Url = "https://api.groq.com/openai/v1/chat/completions";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
@@ -32,19 +35,22 @@ public sealed class AlertTextWriter(HttpClient http, string? apiKey, string mode
 
     public async Task<AlertText> WriteAsync(SpikeAlert alert)
     {
+        string? problem = null;
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             try
             {
                 var text = await AskModelAsync(alert);
                 if (!string.IsNullOrWhiteSpace(text)) return new AlertText(text, true);
+                problem = "the model returned an empty answer";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Any failure (no network, 401/429/5xx, timeout, odd JSON) falls back to the template.
+                problem = ex.Message;
             }
         }
-        return new AlertText(Template(alert), false);
+        return new AlertText(Template(alert), false, problem);
     }
 
     private async Task<string?> AskModelAsync(SpikeAlert alert)
@@ -53,7 +59,9 @@ public sealed class AlertTextWriter(HttpClient http, string? apiKey, string mode
         {
             model,
             temperature = 0.2,
-            max_completion_tokens = 120,
+            reasoning_effort = "low",       // gpt-oss thinks before it answers; keep that short
+            include_reasoning = false,      // we only want the final text
+            max_completion_tokens = 1024,   // a cap, not a target: reasoning tokens may count against it
             messages = new object[]
             {
                 new { role = "system", content = "You write short security alerts for a hospital medical-records system. " +
@@ -71,7 +79,11 @@ public sealed class AlertTextWriter(HttpClient http, string? apiKey, string mode
 
         using var cts = new CancellationTokenSource(Timeout);
         using var response = await http.SendAsync(request, cts.Token);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = await response.Content.ReadAsStringAsync(cts.Token);
+            throw new HttpRequestException($"HTTP {(int)response.StatusCode}: {error[..Math.Min(300, error.Length)]}");
+        }
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cts.Token));
         return doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()?.Trim();
