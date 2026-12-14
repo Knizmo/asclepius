@@ -17,7 +17,7 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - EF Core (Code First) + SQL Server
 - ASP.NET Core Identity (RBAC: Admin / Doctor / Patient)
 - Bogus (synthetic data)
-- AI Watchdog (ML.NET or LLM API, prototyped in Week 1)
+- AI Watchdog (ML.NET detection + Groq-written alert text; prototype notes in `Services/AI/Spike/SPIKE-NOTES.md`)
 
 ## Prerequisites
 

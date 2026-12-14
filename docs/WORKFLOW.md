@@ -52,7 +52,7 @@ dotnet ef database update
 | 1 | #1 | W1 | Initialize ASP.NET Core MVC solution & folder structure | Knizmo | — |
 | 2 | #2 | W1 | Design EF Core models & initial migration (schema freeze) | Yushi5058 | #1 |
 | 3 | #3 | W1 | Seed 3,000+ synthetic patient records using Bogus | Yushi5058 | #2 |
-| 4 | #4 | W1 | Prototype AI Watchdog (ML.NET vs LLM API) | Knizmo | Parallel with #2/#3 |
+| 4 | #4 | W1 | Prototype AI Watchdog (ML.NET detection + LLM alert text) | Knizmo | Parallel with #2/#3 |
 | 5 | #5 | W2 | ASP.NET Core Identity & RBAC (Admin / Doctor / Patient) | Yushi5058 | #2 |
 | 6 | #6 | W2 | Column-level AES / DataProtection encryption | Yushi5058 | #5 |
 | 7 | #7 | W2 | Automated AuditLog capture middleware/service | Knizmo | #2, #5 |
