@@ -66,7 +66,7 @@ Rules and ML.NET together catch all 7 attacks and stay quiet on both decoys.
 2. **Daily totals cannot tell a slow leak from a busy day.** The 70-read busy day only stayed quiet because the detector needs a few days of history before it can flag anything. The signal that separates them is **reads of patients not assigned to that doctor** (`Patient.AssignedDoctorId` exists in the real model).
 3. **The slow leak is flagged only at its start.** ML.NET flagged the 6- and 12-read days, then got used to the higher numbers (it compares each day with the last 7). One early alert is enough to act on, but a patient attacker who ramps up slowly enough could hide.
 4. **Spike detection needs a minimum size.** Without a floor it flagged windows with only 2-3 reads. We alert only for 5+ reads per 5 minutes and 3+ unassigned reads per day.
-5. **ML.NET needs history.** A new account has no baseline, so rules must cover new accounts.
+5. **Every detector needs history, and a new account has none.** ML.NET cannot flag anything until it has a few days of data, so it is blind for a new account. The rules are not blind but too noisy: their baseline is the first 7 days of the whole dataset, not of each account. An account with no reads in that week has no usual hours and no known IPs, so every read counts as off-hours or from a new IP (`OFF_HOURS` and `NEW_IP_VOLUME` both use this baseline). In a test, 12 ordinary 10:00 reads from a new account raised `OFF_HOURS`; the same reads from an established doctor raised nothing. #9 needs a baseline that starts on each account's first day, and a quieter rule or a warning level for accounts younger than a week.
 6. **Groq works for wording.** 8 alerts took 200-610 ms each; every number, account and time in the messages matched the facts we sent, with no invented names or causes. Wording is sometimes odd, so keep the structured alert (rule, account, count, window) next to the text.
 7. **Model names get retired.** `llama-3.1-8b-instant` was shut down on 16 Aug 2026 for free and developer accounts, so we use `openai/gpt-oss-20b`. The model name must be a **setting**, not hard-coded.
 
@@ -80,7 +80,7 @@ Build the watchdog as **rules + ML.NET spike detection**, with the LLM only for 
 
 ### Proposed detection rules (first guesses, tune in #9)
 
-Baseline = the user's first 7 days. A "usual" hour or IP is one seen on at least 2 baseline days.
+Baseline = the first 7 days of the whole dataset (not of each user). A "usual" hour or IP is one this user used on at least 2 of those days.
 
 | Rule | Fires when |
 | --- | --- |
@@ -102,12 +102,20 @@ Baseline = the user's first 7 days. A "usual" hour or IP is one seen on at least
 - **Auto-lock** is costly when wrong (a doctor locked out of patient records). Decide in #9 how high the bar is, for example two independent signals.
 - **Groq key** goes in user-secrets or an environment variable (`GROQ_API_KEY`). Never commit it.
 
+### What #9 must change in this code
+
+- **Settings, not constants.** The Groq model name and the Groq-only request fields (`reasoning_effort`, `include_reasoning`, `max_completion_tokens`) go into configuration. Another model or provider may not accept them.
+- **`MlDetector` refits on every run.** It trains a new model for each user and each metric. #9 needs a bounded sliding window of recent events and/or a cached model per user.
+- **`AlertTextWriter` takes a raw `HttpClient`.** #9 should use a typed client from `IHttpClientFactory`, with a retry and timeout policy.
+- **No committed tests.** #9 should add a test project. The web project compiles every `.cs` file under the repo root, so the tests folder must be excluded from it with `<Compile Remove="tests/**" />`; without that, the web build fails.
+
 ## Limits: read before trusting the numbers
 
 - **The data is synthetic and we wrote the attacks.** 0 false alarms here only shows the pipeline works, not that it works on real traffic.
 - **Normal traffic is far from every threshold** (normal peak: 3 reads per 5 minutes; the bulk-read rule needs 200). We did not test on noisy normal days, and we did not tune thresholds.
 - **No severity levels** (Warning / High-Risk) were built. That is #9.
 - The spike code compiles into the web project but nothing calls it. The only shared-file change is the two ML.NET packages in `Asclepius.csproj`.
+- **Publish size.** The spike code and the two ML.NET packages are part of the publish output. A Release publish grows from about 110 MB (`main`) to about 389 MB, mostly ML.NET native libraries for every operating system. Nothing deploys yet and #9 replaces this folder and these packages, so we accept it for now. Excluding the spike from Release needs the packages made conditional and a restore with `-p:Configuration=Release`; a plain restore brings the full size back. #9 should decide this once the final packages are known.
 
 ## How to re-run
 

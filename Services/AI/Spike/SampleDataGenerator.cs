@@ -215,14 +215,14 @@ public static class SampleDataGenerator
     // Doctor n owns the patients whose (id - 1) % 8 == n - 1, an even split of the 3,200 seeded patients.
     private static int OwnPatient(Random rng, int doctor) => doctor + DoctorCount * rng.Next(0, PatientCount / DoctorCount);
 
-
     /// <summary>
     /// Is this patient assigned to this user? Only doctors have assigned patients (same split as above).
     /// In the real app this is Patient.AssignedDoctorId.
     /// </summary>
     public static bool IsAssigned(string userId, int patientId)
         => !userId.StartsWith("dr.") || (patientId - 1) % DoctorCount == int.Parse(userId[3..]) - 1;
-private static int AnyPatient(Random rng) => rng.Next(1, PatientCount + 1);
+
+    private static int AnyPatient(Random rng) => rng.Next(1, PatientCount + 1);
 
     private static int NotOwnPatient(Random rng, int doctor)
     {
