@@ -16,13 +16,13 @@ class Patient {
   +string FullName
   +DateTime DateOfBirth
   +string BloodType
-  +string AssignedDoctorId
+  +Guid AssignedDoctorId
 }
 
 class MedicalRecord {
   +int Id
   +int PatientId
-  +string DoctorId
+  +Guid DoctorId
   +string EncryptedDiagnosis
   +string EncryptedPrescription
   +DateTime CreatedAt
@@ -30,17 +30,19 @@ class MedicalRecord {
 
 class AuditLog {
   +long Id
-  +string UserId
+  +Guid UserId
   +int? PatientIdAccessed
   +string ActionType
   +string IpAddress
   +DateTime Timestamp
   +int RecordsAffectedCount
+  +bool IsScanned
+  +DateTime? ScannedAt
 }
 
 class SecurityAlert {
   +int Id
-  +string TargetUserId
+  +Guid TargetUserId
   +string Severity
   +string Reason
   +double AnomalyScore

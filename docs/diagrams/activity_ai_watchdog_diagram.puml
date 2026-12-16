@@ -6,7 +6,7 @@ start
 :Wake Up on Scheduled Interval (e.g., Every 60s);
 
 |SQL Database|
-:Query Unscanned AuditLogs (Sliding Time Window);
+:Query Unscanned AuditLogs (IsScanned = 0, Sliding Time Window);
 
 |AI Watchdog Service|
 if (New Logs Found?) then (no)
@@ -26,7 +26,7 @@ if (AnomalyScore > High-Risk Threshold?) then (no)
   else (Normal Behavior)
   endif
   |AI Watchdog Service|
-  :Mark Logs as Audited;
+  :Mark Logs as Audited (IsScanned = true, ScannedAt = now);
   stop
 
 else (High Risk Detected!)
@@ -41,7 +41,7 @@ else (High Risk Detected!)
   :Surface Active Alert Banner & Locked User Badge;
 
   |AI Watchdog Service|
-  :Mark Logs as Audited;
+  :Mark Logs as Audited (IsScanned = true, ScannedAt = now);
 endif
 
 stop

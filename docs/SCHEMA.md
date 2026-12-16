@@ -71,6 +71,8 @@ Indexes:
 | `IpAddress` | nvarchar(64) | No | |
 | `Timestamp` | datetime2 | No | |
 | `RecordsAffectedCount` | int | No | |
+| `IsScanned` | bit | No | Watchdog marker, default `false`. Only the watchdog writes it; request handling never does. **Scheduled for the #7 migration.** |
+| `ScannedAt` | datetime2 | Yes | When the watchdog last evaluated the row (detection latency). **Scheduled for the #7 migration.** |
 
 Relationships:
 - `AuditLog.UserId` -> `AspNetUsers.Id` (`ApplicationUser.AuditLogs`), **Restrict**.
@@ -81,6 +83,9 @@ Indexes:
 - `IX_AuditLogs_PatientIdAccessed`
 - `IX_AuditLogs_ActionType`
 - `IX_AuditLogs_Timestamp`
+- `IX_AuditLogs_IsScanned` — makes `WHERE IsScanned = 0` cheap for the watchdog cycle (**scheduled for #7**)
+
+The watchdog cycle is: `SELECT ... WHERE IsScanned = 0` -> score -> raise any `SecurityAlerts` -> `UPDATE ... SET IsScanned = 1, ScannedAt = now`. A marker is used instead of a "last 5 minutes" window so a delayed or restarted cycle cannot skip rows.
 
 ### `SecurityAlerts` (`SecurityAlert`)
 
@@ -121,8 +126,8 @@ All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and
 
 | Diagram source | Schema mapping |
 | --- | --- |
-| `class-diagram.puml` | Every class/property name and type reflected in models (Guids used for Identity-backed IDs). |
-| `activity-doctor-backend.puml` | Supports `VIEW_RECORD`/`EDIT_RECORD`/`SAFE_EXPORT`/`BULK_EXPORT_BLOCKED`/`LOGIN_FAIL`/`UNAUTHORIZED_ACCESS` audit actions and `IsSecurityLocked` check. |
-| `activity-ai-watchdog.puml` | Supports anomaly scan fields (`Timestamp`, `UserId`, counts), `SecurityAlert` insert, and `IsSecurityLocked`/`LockedAt` update. |
-| `sequence-diagram.puml` | Supports bulk export audit (`BULK_EXPORT`, `RecordsAffectedCount`), alert creation, and user lock. |
-| `use-case.puml` | Supports RBAC users, audit logging include, watchdog analyze/auto-lock extend, admin alert review. |
+| `classes_diagram.puml` | Every class/property name and type reflected in models (Guids used for Identity-backed IDs). |
+| `activity_doctor_backend_diagram.puml` | Supports `VIEW_RECORD`/`EDIT_RECORD`/`SAFE_EXPORT`/`BULK_EXPORT_BLOCKED`/`LOGIN_FAIL`/`UNAUTHORIZED_ACCESS` audit actions and `IsSecurityLocked` check. |
+| `activity_ai_watchdog_diagram.puml` | Supports anomaly scan fields (`Timestamp`, `UserId`, counts, `IsScanned`/`ScannedAt` marker), `SecurityAlert` insert, and `IsSecurityLocked`/`LockedAt` update. |
+| `sequence_diagram.puml` | Supports the blocked bulk export audit (`BULK_EXPORT_BLOCKED`, `RecordsAffectedCount`), the watchdog's `IsScanned = 0` scan + mark, alert creation, and user lock. |
+| `use_case_diagram.puml` | Supports RBAC users, audit logging include, watchdog analyze/auto-lock extend, admin alert review. |

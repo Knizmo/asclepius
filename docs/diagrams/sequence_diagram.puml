@@ -10,7 +10,7 @@ actor "Security Admin" as Admin
 Doc -> Ctrl : GET /Clinical/ExportAll (Bulk Request: 250 records)
 activate Ctrl
 
-Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT", 250)
+Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT_BLOCKED", 250)
 activate Audit
 Audit -> DB : INSERT INTO AuditLogs
 Audit --> Ctrl : Logged
@@ -21,7 +21,7 @@ deactivate Ctrl
 
 == Asynchronous AI Watchdog Scan ==
 
-AI -> DB : SELECT recent AuditLogs (last 5 mins)
+AI -> DB : SELECT AuditLogs WHERE IsScanned = 0
 activate AI
 DB --> AI : Returns 250 export attempts by doctorId
 
@@ -31,6 +31,7 @@ alt Anomaly Score > High Risk Threshold
   AI -> DB : INSERT INTO SecurityAlerts (Severity="High", Score=0.96)
   AI -> DB : UPDATE AspNetUsers SET IsSecurityLocked = true
 end
+AI -> DB : UPDATE AuditLogs SET IsScanned = 1, ScannedAt = now
 deactivate AI
 
 == Admin Response ==
