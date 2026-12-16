@@ -10,6 +10,12 @@ public class AuditLog
     public DateTime Timestamp { get; set; }
     public int RecordsAffectedCount { get; set; }
 
+    /// <summary>Watchdog marker: false until the AI watchdog has evaluated this row (#7).</summary>
+    public bool IsScanned { get; set; }
+
+    /// <summary>When the watchdog evaluated the row. Null while unscanned; gives detection latency.</summary>
+    public DateTime? ScannedAt { get; set; }
+
     public ApplicationUser? User { get; set; }
     public Patient? Patient { get; set; }
 }

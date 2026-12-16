@@ -107,11 +107,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(a => a.IpAddress).HasMaxLength(64).IsRequired();
             entity.Property(a => a.Timestamp).IsRequired();
             entity.Property(a => a.RecordsAffectedCount).IsRequired();
+            entity.Property(a => a.IsScanned).IsRequired();
+            entity.Property(a => a.ScannedAt);
 
             entity.HasIndex(a => a.UserId);
             entity.HasIndex(a => a.PatientIdAccessed);
             entity.HasIndex(a => a.ActionType);
             entity.HasIndex(a => a.Timestamp);
+            // Watchdog cycle queries WHERE IsScanned = 0; without this it degrades to a table scan.
+            entity.HasIndex(a => a.IsScanned);
 
             entity.HasOne(a => a.User)
                 .WithMany(u => u.AuditLogs)
