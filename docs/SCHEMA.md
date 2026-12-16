@@ -1,6 +1,6 @@
 # Asclepius — EF Core Schema (SQL Server)
 
-Frozen schema for Week 1. Generated as `InitialCreate` migration and targeted at **SQL Server** (`UseSqlServer`). Database is local/dev per developer (LocalDB / SQL Server / Docker); connection string lives in `appsettings.Development.json` (gitignored).
+Frozen schema for Week 1, extended in Week 2 (`AddAuditLogScannedMarker` adds the watchdog scan marker). Generated from the `InitialCreate` migration and targeted at **SQL Server** (`UseSqlServer`). Database is local/dev per developer (LocalDB / SQL Server / Docker); connection string lives in `appsettings.Development.json` (gitignored).
 
 **1-to-1 alignment** with `docs/diagrams/classes_diagram.puml` is preserved for all diagram fields. Issue #2 also requires a SecurityAlert status and a linkable audit/user context; those are satisfied by `Status` and the explicit `TargetUserId` FK (diagram fields unchanged).
 
@@ -71,8 +71,8 @@ Indexes:
 | `IpAddress` | nvarchar(64) | No | |
 | `Timestamp` | datetime2 | No | |
 | `RecordsAffectedCount` | int | No | |
-| `IsScanned` | bit | No | Watchdog marker, default `false`. Only the watchdog writes it; request handling never does. **Scheduled for the #7 migration.** |
-| `ScannedAt` | datetime2 | Yes | When the watchdog last evaluated the row (detection latency). **Scheduled for the #7 migration.** |
+| `IsScanned` | bit | No | Watchdog marker, default `false` (migration `AddAuditLogScannedMarker`). Only the watchdog writes it; request handling never does. |
+| `ScannedAt` | datetime2 | Yes | When the watchdog last evaluated the row (detection latency). |
 
 Relationships:
 - `AuditLog.UserId` -> `AspNetUsers.Id` (`ApplicationUser.AuditLogs`), **Restrict**.
@@ -83,7 +83,7 @@ Indexes:
 - `IX_AuditLogs_PatientIdAccessed`
 - `IX_AuditLogs_ActionType`
 - `IX_AuditLogs_Timestamp`
-- `IX_AuditLogs_IsScanned` — makes `WHERE IsScanned = 0` cheap for the watchdog cycle (**scheduled for #7**)
+- `IX_AuditLogs_IsScanned` — makes `WHERE IsScanned = 0` cheap for the watchdog cycle
 
 The watchdog cycle is: `SELECT ... WHERE IsScanned = 0` -> score -> raise any `SecurityAlerts` -> `UPDATE ... SET IsScanned = 1, ScannedAt = now`. A marker is used instead of a "last 5 minutes" window so a delayed or restarted cycle cannot skip rows.
 

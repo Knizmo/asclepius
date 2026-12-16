@@ -17,7 +17,7 @@ namespace Asclepius.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -122,11 +122,17 @@ namespace Asclepius.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<bool>("IsScanned")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("PatientIdAccessed")
                         .HasColumnType("int");
 
                     b.Property<int>("RecordsAffectedCount")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ScannedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2");
@@ -137,6 +143,8 @@ namespace Asclepius.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ActionType");
+
+                    b.HasIndex("IsScanned");
 
                     b.HasIndex("PatientIdAccessed");
 
