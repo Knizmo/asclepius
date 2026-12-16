@@ -1,5 +1,6 @@
 using Asclepius.Data;
 using Asclepius.Models;
+using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddAsclepiusAuthorization();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -89,6 +94,12 @@ var shouldSeed = seedOnly || app.Environment.IsDevelopment();
 if (shouldSeed)
 {
     await DbSeeder.SeedAsync(app.Services, app.Logger);
+}
+
+// Reserved actor for audit rows with nobody signed in (#7). After the seeder, which applies the migrations.
+using (var scope = app.Services.CreateScope())
+{
+    await AnonymousActor.EnsureAsync(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
 }
 
 if (seedOnly)
