@@ -10,6 +10,7 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - [Database Schema](docs/SCHEMA.md)
 - [Database Setup & Migrations](docs/DATABASE.md)
 - [Security: Roles & Authorization](docs/SECURITY.md)
+- [Column Encryption](docs/ENCRYPTION.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack
@@ -30,15 +31,20 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 
 ## Local Setup
 
-1. Configure a SQL Server connection string in `appsettings.Development.json` (this file is gitignored):
+1. Configure a SQL Server connection string **and an AES key** in `appsettings.Development.json` (gitignored):
 
 ```json
 {
   "ConnectionStrings": {
     "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=AsclepiusDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+  },
+  "Encryption": {
+    "Key": "<output of: openssl rand -base64 32>"
   }
 }
 ```
+
+`Encryption:Key` encrypts the `Encrypted*` medical columns (AES-256-GCM). Generate it once per machine, never commit it; the app refuses to start without it. Details: [docs/ENCRYPTION.md](docs/ENCRYPTION.md).
 
 Linux/macOS Docker example:
 
@@ -46,6 +52,9 @@ Linux/macOS Docker example:
 {
   "ConnectionStrings": {
     "DefaultConnection": "Server=localhost,1433;Database=AsclepiusDb;User Id=sa;Password=<YourStrong!Passw0rd>;TrustServerCertificate=True;MultipleActiveResultSets=true"
+  },
+  "Encryption": {
+    "Key": "<output of: openssl rand -base64 32>"
   }
 }
 ```
@@ -70,7 +79,7 @@ Behavior:
 - Idempotent: skips synthetic patient/record/log generation when `Patients` already contains rows (safe to re-run).
 - SQL Server only (project standardized on SQL Server per #2 audit).
 - Seeds roles (`Admin`, `Doctor`, `Patient`), demo users (1 admin, 8 doctors, 3 patient accounts), **3,200 synthetic patients** (`[SYNTHETIC]` names, `SYN-000001`..`SYN-003200` IDs), 1-3 medical records per patient, and 220 baseline audit logs.
-- Medical record diagnosis/prescription values are placeholder-prefixed (`PLAIN_PENDING_ENCRYPTION:`) until `[W2-02]` encryption lands.
+- Diagnosis, prescription and national id are encrypted with AES-256-GCM by the EF value converter (#6); the database stores `v1:...` ciphertext only.
 
 Seeded demo accounts (local dev only):
 

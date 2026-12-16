@@ -10,6 +10,12 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+// Column encryption (#6). The key is never committed: appsettings.Development.json,
+// user-secrets, or the Encryption__Key environment variable.
+builder.Services.Configure<EncryptionOptions>(
+    builder.Configuration.GetSection(EncryptionOptions.SectionName));
+builder.Services.AddSingleton<IEncryptionService, AesGcmEncryptionService>();
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
@@ -74,6 +80,9 @@ builder.Services.AddAsclepiusAuthorization();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Fail at startup, not on the first patient read, when the key is missing or malformed.
+_ = app.Services.GetRequiredService<IEncryptionService>();
 
 var seedOnly = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
 var shouldSeed = seedOnly || app.Environment.IsDevelopment();

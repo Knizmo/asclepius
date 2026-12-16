@@ -1,16 +1,34 @@
 using Asclepius.Models;
+using Asclepius.Services.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Asclepius.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    /// <summary>
+    /// Column encryption for the <c>Encrypted*</c> fields. Applied as a value converter in
+    /// <see cref="OnModelCreating"/>, so callers hand over plaintext and the database only ever
+    /// stores <c>v1:base64(...)</c> ciphertext.
+    /// </summary>
+    private readonly IEncryptionService _encryption;
+
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IEncryptionService encryption)
         : base(options)
     {
+        _encryption = encryption;
     }
+
+    /// <summary>
+    /// One converter instance is reused for every encrypted column. The service is a singleton,
+    /// so it is safe for the cached EF model to hold a reference to it.
+    /// </summary>
+    private ValueConverter<string, string> EncryptedString => new(
+        plainText => _encryption.Encrypt(plainText),
+        cipherText => _encryption.Decrypt(cipherText));
 
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
@@ -35,7 +53,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasKey(p => p.Id);
 
             entity.Property(p => p.NationalIdHash).HasMaxLength(128).IsRequired();
-            entity.Property(p => p.EncryptedNationalId).IsRequired();
+            // Encrypted at rest (#6). Plaintext in C#, ciphertext in the column.
+            entity.Property(p => p.EncryptedNationalId).HasConversion(EncryptedString).IsRequired();
             entity.Property(p => p.FullName).HasMaxLength(200).IsRequired();
             entity.Property(p => p.DateOfBirth).IsRequired();
             entity.Property(p => p.BloodType).HasMaxLength(10).IsRequired();
@@ -58,8 +77,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
             entity.Property(m => m.PatientId).IsRequired();
             entity.Property(m => m.DoctorId).IsRequired();
-            entity.Property(m => m.EncryptedDiagnosis).IsRequired();
-            entity.Property(m => m.EncryptedPrescription).IsRequired();
+            entity.Property(m => m.EncryptedDiagnosis).HasConversion(EncryptedString).IsRequired();
+            entity.Property(m => m.EncryptedPrescription).HasConversion(EncryptedString).IsRequired();
             entity.Property(m => m.CreatedAt).IsRequired();
 
             entity.HasIndex(m => m.PatientId);
