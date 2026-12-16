@@ -1,5 +1,6 @@
 using Asclepius.Data;
 using Asclepius.Models;
+using Asclepius.Services.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,11 +16,61 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {
+        // Accounts are created by the seeder or an admin, not by self-registration.
         options.SignIn.RequireConfirmedAccount = false;
+
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequiredUniqueChars = 6;
+
+        // Password guessing: 5 tries, then a 15 minute cooldown.
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+        options.User.RequireUniqueEmail = true;
     })
     .AddRoles<IdentityRole<Guid>>()
+    .AddSignInManager<AsclepiusSignInManager>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+// Auth cookie hardening. LoginPath/AccessDeniedPath point at Identity UI and our own 403 page.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "Asclepius.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // HTTPS-only in production
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+    options.LoginPath = "/Identity/Account/Login";
+    options.LogoutPath = "/Identity/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ReturnUrlParameter = "returnUrl";
+
+    // Every refused page view is written to the log now; #7 moves this into the AuditLogs table.
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        var logger = context.HttpContext.RequestServices
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Asclepius.Security.AccessDenied");
+
+        logger.LogWarning(
+            "UNAUTHORIZED_ACCESS {Path} by {User} ({Role}); redirecting to {RedirectUri}.",
+            context.Request.Path,
+            context.HttpContext.User.Identity?.Name ?? "anonymous",
+            context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "none",
+            context.RedirectUri);
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+
+builder.Services.AddAsclepiusAuthorization();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

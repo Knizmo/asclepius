@@ -105,7 +105,9 @@ public static class DbSeeder
             FullName = fullName,
             Role = role,
             IsSecurityLocked = false,
-            LockedAt = null
+            LockedAt = null,
+            // Required for Identity lockout and for the watchdog's future lock in #9.
+            LockoutEnabled = true
         };
 
         var create = await userManager.CreateAsync(user, password);

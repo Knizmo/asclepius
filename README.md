@@ -9,6 +9,7 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - [Team Workflow](docs/WORKFLOW.md)
 - [Database Schema](docs/SCHEMA.md)
 - [Database Setup & Migrations](docs/DATABASE.md)
+- [Security: Roles & Authorization](docs/SECURITY.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack
@@ -78,6 +79,10 @@ Seeded demo accounts (local dev only):
 | Admin | `admin@asclepius.local` | `Asclepius!Passw0rd123` |
 | Doctor | `dr.01@asclepius.local` .. `dr.08@asclepius.local` | `Asclepius!Passw0rd123` |
 | Patient | `patient.01@asclepius.local` .. `patient.03@asclepius.local` | `Asclepius!Passw0rd123` |
+
+Roles and policies: see [docs/SECURITY.md](docs/SECURITY.md). Authorization is
+secure-by-default (`RequireAuthenticatedUser` fallback); only `HomeController` and the
+Identity pages are anonymous, and `/Admin` requires the `Admin` role.
 
 > SQL Server only. `dotnet ef database update` must run against a reachable SQL Server instance.
 
