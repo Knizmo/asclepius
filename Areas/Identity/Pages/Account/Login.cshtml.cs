@@ -20,14 +20,13 @@ public class LoginModel : PageModel
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _users;
     private readonly ILogger<LoginModel> _logger;
-
     private readonly IAuditLogService _audit;
 
     public LoginModel(
-    SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> users,
-    ILogger<LoginModel> logger,
-    IAuditLogService audit)
+        SignInManager<ApplicationUser> signInManager,
+        UserManager<ApplicationUser> users,
+        ILogger<LoginModel> logger,
+        IAuditLogService audit)
     {
         _signInManager = signInManager;
         _users = users;

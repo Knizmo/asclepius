@@ -60,7 +60,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ReturnUrlParameter = "returnUrl";
 
-    // Every refused page view is written to the log now; #7 moves this into the AuditLogs table.
     // Every refused page view is logged and written to AuditLogs (#7). Signed-in user, wrong role:
     options.Events.OnRedirectToAccessDenied = async context =>
     {
