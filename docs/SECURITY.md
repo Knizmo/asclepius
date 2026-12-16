@@ -78,6 +78,12 @@ Signed in:
 | dr.01 | 302 → AccessDenied (403) | 200, role `Doctor` |
 | patient.01 | 302 → AccessDenied (403) | 200, role `Patient` |
 
+## Encrypted columns (#6)
+
+Diagnosis, prescription and national id are encrypted at rest with AES-256-GCM through an EF value
+converter — details in [ENCRYPTION.md](ENCRYPTION.md). Access control still decides *who* may load a
+row; the encryption protects a stolen database file or backup.
+
 ## What #5 does not cover
 
 - Audit persistence for denied access — #7.

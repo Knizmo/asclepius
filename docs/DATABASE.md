@@ -58,6 +58,18 @@ Windows LocalDB variant:
 }
 ```
 
+The app also needs an AES key for column encryption (#6). Add it to the same file:
+
+```json
+{
+  "Encryption": {
+    "Key": "<output of: openssl rand -base64 32>"
+  }
+}
+```
+
+`dotnet ef` commands need it too — export `Encryption__Key` or keep it in `appsettings.Development.json`.
+
 Notes:
 - Keep real passwords only in `appsettings.Development.json` or user-secrets.
 - `appsettings.json` stays a safe placeholder.

@@ -27,7 +27,7 @@ Indexes: Identity defaults (`UserNameIndex` unique filtered, `EmailIndex`).
 | --- | --- | --- | --- |
 | `Id` | int (identity) | No | PK. |
 | `NationalIdHash` | nvarchar(128) | No | Diagram field. Searchable hash. |
-| `EncryptedNationalId` | nvarchar(max) | No | Diagram field. Ciphertext. |
+| `EncryptedNationalId` | nvarchar(max) | No | Diagram field. Ciphertext `v1:base64(...)` (#6), decrypted by the EF value converter. |
 | `FullName` | nvarchar(200) | No | |
 | `DateOfBirth` | datetime2 | No | |
 | `BloodType` | nvarchar(10) | No | |
@@ -47,8 +47,8 @@ Indexes:
 | `Id` | int (identity) | No | PK. |
 | `PatientId` | int | No | FK -> `Patients.Id`. |
 | `DoctorId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
-| `EncryptedDiagnosis` | nvarchar(max) | No | Ciphertext only. |
-| `EncryptedPrescription` | nvarchar(max) | No | Ciphertext only. |
+| `EncryptedDiagnosis` | nvarchar(max) | No | Ciphertext only, AES-256-GCM (#6). |
+| `EncryptedPrescription` | nvarchar(max) | No | Ciphertext only, AES-256-GCM (#6). |
 | `CreatedAt` | datetime2 | No | |
 
 Relationships:

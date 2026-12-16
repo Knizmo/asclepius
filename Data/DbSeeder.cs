@@ -34,6 +34,7 @@ public static class DbSeeder
         if (await context.Patients.AsNoTracking().AnyAsync(cancellationToken))
         {
             logger.LogInformation("DbSeeder: patients already exist; skipping synthetic patient/record/log seed.");
+            await WarnAboutLegacyPlaintextAsync(context, logger, cancellationToken);
             return;
         }
 
@@ -171,15 +172,15 @@ public static class DbSeeder
             .RuleFor(p => p.DateOfBirth, f => f.Date.Past(80, now.AddYears(-1)).Date)
             .RuleFor(p => p.BloodType, f => f.PickRandom(bloodTypes))
             .RuleFor(p => p.AssignedDoctorId, f => f.PickRandom(doctors).Id)
-            .RuleFor(p => p.EncryptedNationalId, _ => string.Empty)
+            .RuleFor(p => p.EncryptedNationalId, _ => string.Empty)   // filled below: plaintext, encrypted by the EF converter
             .RuleFor(p => p.NationalIdHash, _ => string.Empty)
             .FinishWith((_, p) =>
             {
                 index++;
                 var syntheticNationalId = $"SYN-{index:000000}";
                 p.NationalIdHash = Sha256Hex(syntheticNationalId);
-                // Placeholder until [W2-02] encryption service lands; clearly synthetic/non-production.
-                p.EncryptedNationalId = $"PLAIN_PENDING_ENCRYPTION:{syntheticNationalId}";
+                // Plaintext here; ApplicationDbContext's converter stores it as v1:base64 AES-GCM (#6).
+                p.EncryptedNationalId = syntheticNationalId;
             });
     }
 
@@ -215,9 +216,9 @@ public static class DbSeeder
                 {
                     PatientId = patient.Id,
                     DoctorId = patient.AssignedDoctorId,
-                    // Placeholder until [W2-02] encryption service lands.
-                    EncryptedDiagnosis = $"PLAIN_PENDING_ENCRYPTION:{faker.PickRandom(diagnoses)}",
-                    EncryptedPrescription = $"PLAIN_PENDING_ENCRYPTION:{faker.PickRandom(prescriptions)}; notes={faker.Lorem.Sentence(6)}",
+                    // Plaintext here; the EF converter encrypts both columns on save (#6).
+                    EncryptedDiagnosis = faker.PickRandom(diagnoses),
+                    EncryptedPrescription = $"{faker.PickRandom(prescriptions)}; notes={faker.Lorem.Sentence(6)}",
                     CreatedAt = createdAt
                 });
             }
@@ -262,6 +263,28 @@ public static class DbSeeder
             await context.Set<TEntity>().AddRangeAsync(batch, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
             context.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Rows written before #6 hold 'PLAIN_PENDING_ENCRYPTION:...' instead of ciphertext. They cannot be
+    /// read by the encryption converter, so the seeder tells the developer instead of failing at request time.
+    /// </summary>
+    private static async Task WarnAboutLegacyPlaintextAsync(
+        ApplicationDbContext context, ILogger logger, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT (SELECT COUNT(*) FROM Patients WHERE EncryptedNationalId LIKE 'PLAIN_PENDING_ENCRYPTION:%')
+                 + (SELECT COUNT(*) FROM MedicalRecords WHERE EncryptedDiagnosis LIKE 'PLAIN_PENDING_ENCRYPTION:%') AS [Value]
+            """;
+
+        var legacy = await context.Database.SqlQueryRaw<int>(sql).SingleAsync(cancellationToken);
+        if (legacy > 0)
+        {
+            logger.LogWarning(
+                "DbSeeder: {Count} rows still hold pre-#6 plaintext values and will fail to decrypt. " +
+                "Reset the development database (docs/ENCRYPTION.md) and reseed.",
+                legacy);
         }
     }
 
