@@ -1,0 +1,86 @@
+# Security: Identity, Roles & Authorization
+
+What #5 (W2-01) put in place. Schema for these tables comes from the `InitialCreate` migration in #2 — this issue changed **no** model, so there is no new migration.
+
+## Roles
+
+Three roles, defined once in `Services/Security/Roles.cs` and seeded by `Data/DbSeeder.cs`:
+
+| Role | Who | Demo account (local only) |
+| --- | --- | --- |
+| `Admin` | Security admin, merge manager | `admin@asclepius.local` |
+| `Doctor` | Clinician, sees assigned patients | `dr.01@asclepius.local` … `dr.08@asclepius.local` |
+| `Patient` | Sees own record only | `patient.01@asclepius.local` … `patient.03@asclepius.local` |
+
+Password for all seeded accounts: `Asclepius!Passw0rd123`. These exist only in a development database; the seeder never runs in Production (`Program.cs` gates on `IsDevelopment()` or an explicit `--seed`).
+
+`ApplicationUser.Role` mirrors the Identity role as a plain string (it is in the class diagram), while authorization uses Identity roles via `User.IsInRole`. The seeder writes both, so they cannot drift.
+
+## Policies
+
+Defined in `Services/Security/Policies.cs`, referenced by controllers instead of raw role strings:
+
+| Policy | Rule | Used by |
+| --- | --- | --- |
+| `AdminOnly` | role `Admin` | `AdminController` (placeholder; #11 builds the dashboard) |
+| `DoctorOnly` | role `Doctor` | reserved for #8 |
+| `PatientOnly` | role `Patient` | reserved for #8 |
+| `ClinicalStaff` | role `Admin` or `Doctor` | reserved for #8 |
+| `AuthenticatedUser` | any signed-in user | `AccountController.Profile` |
+
+**Secure by default:** `options.FallbackPolicy = RequireAuthenticatedUser`. Any endpoint without explicit authorization metadata needs a signed-in user. Public pages must opt out with `[AllowAnonymous]` — currently only `HomeController` (Index/Privacy/Error), `AccountController.AccessDenied`, and the Identity UI pages.
+
+## Identity hardening (`Program.cs`)
+
+| Setting | Value |
+| --- | --- |
+| Password length | 12 |
+| Password classes | upper + lower + digit + non-alphanumeric, 6 unique chars |
+| Lockout | 5 failed attempts, 15 minute cooldown, applies to new users |
+| Unique email | required |
+| Auth cookie | `Asclepius.Auth`, `HttpOnly`, `SameSite=Lax`, 30 min sliding expiration |
+
+### Custom login page
+
+`Areas/Identity/Pages/Account/Login.cshtml(.cs)` overrides the packaged Identity UI login page, because that page calls `PasswordSignInAsync(..., lockoutOnFailure: false)` — which means failed passwords never increment `AccessFailedCount` and the lockout policy above would be dead configuration. Verified: five wrong passwords now set `LockoutEnd`, and the correct password is refused for the cooldown window.
+
+## Two different "locks"
+
+Do not confuse them:
+
+| | Identity lockout | Watchdog suspension |
+| --- | --- | --- |
+| Column | `AspNetUsers.LockoutEnd` | `AspNetUsers.IsSecurityLocked` / `LockedAt` |
+| Trigger | 5 failed passwords | anomaly score, set by the AI watchdog (#9) |
+| Enforced by | `UserManager` / `SignInManager` | `Services/Security/AsclepiusSignInManager.CanSignInAsync` |
+| Message on login | "Too many failed attempts…" | "suspended by the security watchdog" |
+
+A suspended account is refused before the password is even checked, and the audit log records the attempt.
+
+## Unauthorized access
+
+- Anonymous request to a protected page → `302` to `/Identity/Account/Login?returnUrl=…`.
+- Signed-in user without the role → cookie handler redirects to `/Account/AccessDenied`, which returns **HTTP 403** and shows the current role.
+- Each denial is written to the application log as `UNAUTHORIZED_ACCESS <path> by <user> (<role>)`. #7 replaces this with a real `AuditLogs` row (the model and indexes already exist).
+
+## Verifying quickly
+
+```bash
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:5080/Admin
+# anonymous: 302 -> /Identity/Account/Login?returnUrl=%2FAdmin
+```
+
+Signed in:
+
+| Account | `/Admin` | `/Account/Profile` |
+| --- | --- | --- |
+| admin | 200 | 200, role `Admin` |
+| dr.01 | 302 → AccessDenied (403) | 200, role `Doctor` |
+| patient.01 | 302 → AccessDenied (403) | 200, role `Patient` |
+
+## What #5 does not cover
+
+- Audit persistence for denied access — #7.
+- Role-specific views — #8 (clinical) and #11 (admin).
+- Setting `IsSecurityLocked` automatically — #9. The enforcement side is already live.
+- Self-service registration: the app has no register UI wired for patients; accounts come from the seeder or an admin.
