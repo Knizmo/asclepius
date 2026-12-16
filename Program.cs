@@ -142,7 +142,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<AuditCaptureMiddleware>();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
