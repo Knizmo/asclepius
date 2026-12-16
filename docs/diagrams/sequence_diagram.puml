@@ -10,7 +10,7 @@ actor "Security Admin" as Admin
 Doc -> Ctrl : GET /Clinical/ExportAll (Bulk Request: 250 records)
 activate Ctrl
 
-Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT", 250)
+Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT_BLOCKED", 250)
 activate Audit
 Audit -> DB : INSERT INTO AuditLogs
 Audit --> Ctrl : Logged

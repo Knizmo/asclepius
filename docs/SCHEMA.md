@@ -121,8 +121,8 @@ All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and
 
 | Diagram source | Schema mapping |
 | --- | --- |
-| `class-diagram.puml` | Every class/property name and type reflected in models (Guids used for Identity-backed IDs). |
-| `activity-doctor-backend.puml` | Supports `VIEW_RECORD`/`EDIT_RECORD`/`SAFE_EXPORT`/`BULK_EXPORT_BLOCKED`/`LOGIN_FAIL`/`UNAUTHORIZED_ACCESS` audit actions and `IsSecurityLocked` check. |
-| `activity-ai-watchdog.puml` | Supports anomaly scan fields (`Timestamp`, `UserId`, counts), `SecurityAlert` insert, and `IsSecurityLocked`/`LockedAt` update. |
-| `sequence-diagram.puml` | Supports bulk export audit (`BULK_EXPORT`, `RecordsAffectedCount`), alert creation, and user lock. |
-| `use-case.puml` | Supports RBAC users, audit logging include, watchdog analyze/auto-lock extend, admin alert review. |
+| `classes_diagram.puml` | Every class/property name and type reflected in models (Guids used for Identity-backed IDs). |
+| `activity_doctor_backend_diagram.puml` | Supports `VIEW_RECORD`/`EDIT_RECORD`/`SAFE_EXPORT`/`BULK_EXPORT_BLOCKED`/`LOGIN_FAIL`/`UNAUTHORIZED_ACCESS` audit actions and `IsSecurityLocked` check. |
+| `activity_ai_watchdog_diagram.puml` | Supports anomaly scan fields (`Timestamp`, `UserId`, counts), `SecurityAlert` insert, and `IsSecurityLocked`/`LockedAt` update. |
+| `sequence_diagram.puml` | Supports the blocked bulk export audit (`BULK_EXPORT_BLOCKED`, `RecordsAffectedCount`), alert creation, and user lock. |
+| `use_case_diagram.puml` | Supports RBAC users, audit logging include, watchdog analyze/auto-lock extend, admin alert review. |

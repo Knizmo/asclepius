@@ -42,5 +42,5 @@ UC_Export ..> UC_AuditLog : <<include>>
 
 ' AI Watchdog triggers
 AI --> UC_Analyze
-UC_Analyze ..> UC_AutoLock : <<extend>>\n[Risk > Threshold]
+UC_AutoLock ..> UC_Analyze : <<extend>>\n[Risk > Threshold]
 @enduml
