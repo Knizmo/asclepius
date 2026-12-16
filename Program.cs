@@ -1,4 +1,5 @@
 using Asclepius.Data;
+using Asclepius.Middleware;
 using Asclepius.Models;
 using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
@@ -59,7 +60,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ReturnUrlParameter = "returnUrl";
 
     // Every refused page view is written to the log now; #7 moves this into the AuditLogs table.
-    options.Events.OnRedirectToAccessDenied = context =>
+    // Every refused page view is logged and written to AuditLogs (#7). Signed-in user, wrong role:
+    options.Events.OnRedirectToAccessDenied = async context =>
     {
         var logger = context.HttpContext.RequestServices
             .GetRequiredService<ILoggerFactory>()
@@ -72,8 +74,20 @@ builder.Services.ConfigureApplicationCookie(options =>
             context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "none",
             context.RedirectUri);
 
+        await context.HttpContext.RequestServices.GetRequiredService<IAuditLogService>()
+            .LogAsync(AuditActions.UnauthorizedAccess);
+
         context.Response.Redirect(context.RedirectUri);
-        return Task.CompletedTask;
+    };
+
+    // Nobody signed in asked for a protected page: same action, logged for the reserved anonymous actor.
+    var redirectToLogin = options.Events.OnRedirectToLogin;
+    options.Events.OnRedirectToLogin = async context =>
+    {
+        await context.HttpContext.RequestServices.GetRequiredService<IAuditLogService>()
+            .LogAsync(AuditActions.UnauthorizedAccess);
+
+        await redirectToLogin(context);
     };
 });
 
@@ -125,6 +139,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<AuditCaptureMiddleware>();
 
 app.MapStaticAssets();
 
