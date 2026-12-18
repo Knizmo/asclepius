@@ -117,6 +117,8 @@ Then commit migration files + snapshot and open PR with label `migration-lock`.
 
 ## 6) Common issues
 
+- **`NETSDK1226: Prune Package data not found .NETCoreApp 10.0 Microsoft.AspNetCore.App`** — the .NET 10 SDK is installed but the ASP.NET Core 10 runtime is missing (an ASP.NET Core 11 runtime alone is not enough for a `net10.0` project). Check `dotnet --list-runtimes`; install the matching runtime, e.g. `dotnet-install.sh --channel 10.0 --runtime aspnetcore`. It is a toolchain problem, not a project problem — `-p:AllowMissingPrunePackageData=true` only silences the check and the app still cannot run.
+
 - **Connection refused / timeout**: container not running or wrong port. Check `podman ps` and port mapping.
 - **Login failed for user 'sa'**: wrong password or SQL Server not ready yet (wait a few seconds after start).
 - **LocalDB not supported on this platform**: you're on Linux/macOS; use Docker/Podman SQL Server.

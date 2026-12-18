@@ -30,7 +30,8 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 10 SDK (`global.json` pins the 10.0.x band; `dotnet --list-sdks` must show a 10.0 SDK)
+- ASP.NET Core 10 runtime — check with `dotnet --list-runtimes`; `Microsoft.AspNetCore.App 10.x` must be listed, not only `11.x`
 - SQL Server (one of):
   - SQL Server LocalDB (Windows)
   - SQL Server Express / Developer
