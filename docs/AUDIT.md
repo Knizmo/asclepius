@@ -33,11 +33,13 @@ public IActionResult Details(int patientId) { ... }
 | Failed login, email exists | that account (found by email) |
 | Nobody signed in, or unknown email | the reserved anonymous account |
 
-`AuditLogs.UserId` is a required foreign key, so every row needs a user. The anonymous account has a fixed id (`00000000-0000-0000-0000-00000000a0a0`), email `anonymous@asclepius.invalid`, role `Anonymous`, no password and `IsSecurityLocked = true`, so nobody can sign in as it. `AnonymousActor.EnsureAsync` creates it at startup if it is missing. The admin dashboard (#11) should hide it, and the watchdog (#9) should not treat it as one person: all anonymous visitors share it.
+`AuditLogs.UserId` is a required foreign key, so every row needs a user. The anonymous account has a fixed id (`00000000-0000-0000-0000-00000000a0a0`), email `anonymous@asclepius.invalid`, a `Role` column that reads `Anonymous`, no password and `IsSecurityLocked = true`, so nobody can sign in as it. `Anonymous` is only that text value. It is not an Identity role: there is no `Anonymous` row in `AspNetRoles`, it is not in `Roles.All`, and `User.IsInRole("Anonymous")` is never true. `AnonymousActor.EnsureAsync` creates the account at startup if it is missing. The admin dashboard (#11) should hide it, and the watchdog (#9) should not treat it as one person: all anonymous visitors share it.
 
 ## Failure behaviour
 
 `IAuditLogService.LogAsync` never throws. It saves through its own `DbContext` and connection, so a failed audit write cannot damage the request's own database work. On failure it logs `Audit write failed for <ACTION>; the request continues.` and the request carries on. The row is lost, which is the trade-off the issue asks for.
+
+Startup needs the schema. `AnonymousActor.EnsureAsync` runs at startup, after the seeder, and it needs the `AspNetUsers` table to exist. In Production there is no automatic migration step, so run `dotnet ef database update` before the first start. Against an unmigrated database the app stops at startup with an error. That is intended: it fails fast instead of failing on the first request.
 
 ## Append-only
 
@@ -51,6 +53,7 @@ Limit: `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the interceptor, and so
 - `IpAddress` is the direct connection address. Behind a reverse proxy it needs forwarded-headers configuration.
 - Anyone can create `LOGIN_FAIL` rows by hammering the login form. Rate limiting is out of scope for #7.
 - Each anonymous request for a protected page writes one `UNAUTHORIZED_ACCESS` row. Static files are marked `.AllowAnonymous()` in `Program.cs`; without that, every page load would add one row per CSS or JS file.
+- A signed-in user whose cookie has expired is sent to the login page, and the cookie handler cannot tell that apart from "nobody signed in". The visit is written as `UNAUTHORIZED_ACCESS` under the anonymous account. In the dashboard (#11) it can look like a refusal.
 
 ## How it was verified
 

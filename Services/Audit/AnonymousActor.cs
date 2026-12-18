@@ -7,7 +7,9 @@ namespace Asclepius.Services.Audit;
 /// AuditLogs.UserId must point at a real user. Requests with nobody signed in (an anonymous visitor,
 /// a login attempt with an unknown email) are written under this one reserved account, so they
 /// still appear in the audit trail with a clear actor.
-/// The account can never sign in: no password, no role, and it is security-locked.
+/// The account can never sign in: no password, and it is security-locked.
+/// Its Role column reads "Anonymous", but that is only text, not an Identity role:
+/// never add it to AspNetRoles or Roles.All.
 /// </summary>
 public static class AnonymousActor
 {
