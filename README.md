@@ -2,6 +2,12 @@
 
 ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, field-level encryption, AI watchdog alerting, and DLP-safe exports.
 
+## Repo rules
+
+[AGENTS.md](AGENTS.md) records the working rules for this repository — read it before opening a branch.
+Short version: **Yushi5058 is the merge manager; every PR into `main` is reviewed and merged by Yushi5058,
+and only Yushi5058 runs `dotnet ef migrations add`.**
+
 ## Docs
 
 - [Project Overview](docs/OVERVIEW.md)
