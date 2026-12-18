@@ -28,7 +28,7 @@ Defined in `Services/Security/Policies.cs`, referenced by controllers instead of
 | `ClinicalStaff` | role `Admin` or `Doctor` | reserved for #8 |
 | `AuthenticatedUser` | any signed-in user | `AccountController.Profile` |
 
-**Secure by default:** `options.FallbackPolicy = RequireAuthenticatedUser`. Any endpoint without explicit authorization metadata needs a signed-in user. Public pages must opt out with `[AllowAnonymous]` — currently only `HomeController` (Index/Privacy/Error), `AccountController.AccessDenied`, and the Identity UI pages.
+**Secure by default:** `options.FallbackPolicy = RequireAuthenticatedUser`. Any endpoint without explicit authorization metadata needs a signed-in user. Public pages must opt out with `[AllowAnonymous]` — currently only `HomeController` (Index/Privacy/Error), `AccountController.AccessDenied`, and the Identity UI pages. Static files from `MapStaticAssets()` are marked `.AllowAnonymous()` in `Program.cs`; without it an anonymous visitor's login page loses its CSS and JS, and each file would add an `UNAUTHORIZED_ACCESS` audit row (#7).
 
 ## Identity hardening (`Program.cs`)
 
@@ -61,7 +61,7 @@ A suspended account is refused before the password is even checked, and the audi
 
 - Anonymous request to a protected page → `302` to `/Identity/Account/Login?returnUrl=…`.
 - Signed-in user without the role → cookie handler redirects to `/Account/AccessDenied`, which returns **HTTP 403** and shows the current role.
-- Each denial is written to the application log as `UNAUTHORIZED_ACCESS <path> by <user> (<role>)`. #7 replaces this with a real `AuditLogs` row (the model and indexes already exist).
+- Each denial is written to the application log as `UNAUTHORIZED_ACCESS <path> by <user> (<role>)`. Since #7 it is also written to `AuditLogs` as an `UNAUTHORIZED_ACCESS` row; anonymous visitors are filed under the reserved anonymous account. See [AUDIT.md](AUDIT.md).
 
 ## Verifying quickly
 
@@ -86,7 +86,7 @@ row; the encryption protects a stolen database file or backup.
 
 ## What #5 does not cover
 
-- Audit persistence for denied access — #7.
+- Audit persistence for denied access — done in #7, see [AUDIT.md](AUDIT.md).
 - Role-specific views — #8 (clinical) and #11 (admin).
 - Setting `IsSecurityLocked` automatically — #9. The enforcement side is already live.
 - Self-service registration: the app has no register UI wired for patients; accounts come from the seeder or an admin.

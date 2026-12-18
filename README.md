@@ -11,6 +11,7 @@ ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, f
 - [Database Setup & Migrations](docs/DATABASE.md)
 - [Security: Roles & Authorization](docs/SECURITY.md)
 - [Column Encryption](docs/ENCRYPTION.md)
+- [Audit Logging](docs/AUDIT.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack

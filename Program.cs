@@ -1,5 +1,7 @@
 using Asclepius.Data;
+using Asclepius.Middleware;
 using Asclepius.Models;
+using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +19,8 @@ builder.Services.Configure<EncryptionOptions>(
 builder.Services.AddSingleton<IEncryptionService, AesGcmEncryptionService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString)
+        .AddInterceptors(new AuditLogAppendOnlyInterceptor()));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
@@ -57,8 +60,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ReturnUrlParameter = "returnUrl";
 
-    // Every refused page view is written to the log now; #7 moves this into the AuditLogs table.
-    options.Events.OnRedirectToAccessDenied = context =>
+    // Every refused page view is logged and written to AuditLogs (#7). Signed-in user, wrong role:
+    options.Events.OnRedirectToAccessDenied = async context =>
     {
         var logger = context.HttpContext.RequestServices
             .GetRequiredService<ILoggerFactory>()
@@ -71,12 +74,28 @@ builder.Services.ConfigureApplicationCookie(options =>
             context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "none",
             context.RedirectUri);
 
+        await context.HttpContext.RequestServices.GetRequiredService<IAuditLogService>()
+            .LogAsync(AuditActions.UnauthorizedAccess);
+
         context.Response.Redirect(context.RedirectUri);
-        return Task.CompletedTask;
+    };
+
+    // Nobody signed in asked for a protected page: same action, logged for the reserved anonymous actor.
+    var redirectToLogin = options.Events.OnRedirectToLogin;
+    options.Events.OnRedirectToLogin = async context =>
+    {
+        await context.HttpContext.RequestServices.GetRequiredService<IAuditLogService>()
+            .LogAsync(AuditActions.UnauthorizedAccess);
+
+        await redirectToLogin(context);
     };
 });
 
 builder.Services.AddAsclepiusAuthorization();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -89,6 +108,12 @@ var shouldSeed = seedOnly || app.Environment.IsDevelopment();
 if (shouldSeed)
 {
     await DbSeeder.SeedAsync(app.Services, app.Logger);
+}
+
+// Reserved actor for audit rows with nobody signed in (#7). After the seeder, which applies the migrations.
+using (var scope = app.Services.CreateScope())
+{
+    await AnonymousActor.EnsureAsync(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
 }
 
 if (seedOnly)
@@ -114,8 +139,9 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<AuditCaptureMiddleware>();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",

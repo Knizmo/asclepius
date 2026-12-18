@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Asclepius.Models;
+using Asclepius.Services.Audit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -19,15 +20,18 @@ public class LoginModel : PageModel
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _users;
     private readonly ILogger<LoginModel> _logger;
+    private readonly IAuditLogService _audit;
 
     public LoginModel(
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> users,
-        ILogger<LoginModel> logger)
+        ILogger<LoginModel> logger,
+        IAuditLogService audit)
     {
         _signInManager = signInManager;
         _users = users;
         _logger = logger;
+        _audit = audit;
     }
 
     [BindProperty]
@@ -70,6 +74,10 @@ public class LoginModel : PageModel
             _logger.LogInformation("User {Email} logged in.", Input.Email);
             return LocalRedirect(returnUrl);
         }
+
+        // Every failure below is a LOGIN_FAIL row: the real account if the email exists, the anonymous actor if not.
+        var account = await _users.FindByEmailAsync(Input.Email);
+        await _audit.LogAsync(AuditActions.LoginFail, userId: account?.Id);
 
         if (result.IsLockedOut)
         {

@@ -33,8 +33,13 @@ Asclepius/
 ├── Services/
 │   ├── Security/                         # Yushi5058
 │   │   ├── FieldEncryptionService.cs
-│   │   ├── AuditLogService.cs
 │   │   └── AccountLockService.cs
+│   ├── Audit/                            # Knizmo (#7): writes AuditLogs rows
+│   │   ├── AuditActions.cs
+│   │   ├── AnonymousActor.cs
+│   │   ├── IAuditLogService.cs
+│   │   ├── AuditLogService.cs
+│   │   └── AuditLogAppendOnlyInterceptor.cs
 │   ├── AI/                               # Knizmo
 │   │   ├── WatchdogOptions.cs
 │   │   ├── AuditAnomalyDetector.cs
@@ -53,6 +58,7 @@ Asclepius/
 │       ├── SafeExportService.cs
 │       └── DownloadRateLimiter.cs
 ├── Middleware/
+│   ├── AuditAttribute.cs                 # Knizmo
 │   └── AuditCaptureMiddleware.cs         # Knizmo (uses Yushi5058's AuditLog model)
 ├── Views/
 │   ├── Admin/                            # Yushi5058
@@ -81,7 +87,7 @@ Asclepius/
 | Owner | Owns |
 | --- | --- |
 | **Yushi5058** | `Data/` (including all migrations), `Models/` entities, `Services/Security/`, `Controllers/AdminController.cs`, `Controllers/AccountController.cs`, `Views/Admin/`, `wwwroot/css/admin/`, `wwwroot/js/admin/`, merge manager |
-| **Knizmo** | `Controllers/DoctorController.cs`, `Controllers/PatientController.cs`, `Controllers/ExportController.cs`, `Views/Clinical/`, `Services/AI/`, `Services/DLP/`, `Middleware/AuditCaptureMiddleware.cs`, `wwwroot/css/clinical/`, `wwwroot/js/clinical/` |
+| **Knizmo** | `Controllers/DoctorController.cs`, `Controllers/PatientController.cs`, `Controllers/ExportController.cs`, `Views/Clinical/`, `Services/AI/`, `Services/DLP/`, `Services/Audit/`, `Middleware/`, `wwwroot/css/clinical/`, `wwwroot/js/clinical/` |
 
 - Shared files (`Program.cs`, `appsettings*.json`, `Asclepius.csproj`, `Views/Shared/`, `Views/_ViewImports.cshtml`) require a note in the PR describing the change so the other developer does not overwrite it.
 - `Data/Migrations/` is locked: only **Yushi5058** runs `dotnet ef migrations add` and commits snapshot changes.
