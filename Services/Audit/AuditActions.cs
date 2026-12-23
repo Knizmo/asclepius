@@ -1,7 +1,7 @@
 ﻿namespace Asclepius.Services.Audit;
 
 /// <summary>
-/// The seven ActionType values written to AuditLogs. Spelled exactly as docs/SCHEMA.md and the
+/// The eight ActionType values written to AuditLogs. Spelled exactly as docs/SCHEMA.md and the
 /// seeded data spell them, so the watchdog rules can match on them.
 /// </summary>
 public static class AuditActions
@@ -13,4 +13,5 @@ public static class AuditActions
     public const string BulkExportBlocked = "BULK_EXPORT_BLOCKED";
     public const string LoginFail = "LOGIN_FAIL";
     public const string UnauthorizedAccess = "UNAUTHORIZED_ACCESS";
+    public const string AccountLocked = "ACCOUNT_LOCKED";
 }

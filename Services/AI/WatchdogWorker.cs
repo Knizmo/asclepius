@@ -1,6 +1,8 @@
 using Asclepius.Data;
 using Asclepius.Models;
 using Asclepius.Services.AI.Spike;
+using Asclepius.Services.Audit;
+using Asclepius.Services.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -48,10 +50,13 @@ public class WatchdogWorker(
             .Where(a => newLogs.Any(l => l.UserId.ToString() == a.UserId
                                          && l.Timestamp >= a.FromUtc && l.Timestamp <= a.ToUtc));
 
+        var locked = new List<Guid>();
         foreach (var userAlerts in alerts.GroupBy(a => Guid.Parse(a.UserId)))
         {
             var worst = userAlerts.MaxBy(a => RiskOf(a.Rule).Score)!;
             await RaiseAlertAsync(db, userAlerts.Key, worst, now, ct);
+            if (RiskOf(worst.Rule).Severity == "Critical" && await LockAsync(db, userAlerts.Key, now, ct))
+                locked.Add(userAlerts.Key);
         }
 
         foreach (var log in newLogs)
@@ -62,6 +67,12 @@ public class WatchdogWorker(
 
         // One save = one transaction: the alerts and the "scanned" marks are stored together or not at all.
         await db.SaveChangesAsync(ct);
+
+
+        var audit = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
+        foreach (var userId in locked)
+            await audit.LogAsync(AuditActions.AccountLocked, userId: userId);
+
         logger.LogInformation("Watchdog scanned {Count} audit rows.", newLogs.Count);
     }
 
@@ -85,7 +96,19 @@ public class WatchdogWorker(
         });
         logger.LogWarning("Watchdog alert {Severity} {Rule} for user {UserId}.", severity, alert.Rule, userId);
     }
+    private async Task<bool> LockAsync(ApplicationDbContext db, Guid userId, DateTime now, CancellationToken ct)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == userId, ct);
 
+        // An admin only gets the alert: with the admin locked, nobody could unlock accounts.
+        if (user.IsSecurityLocked || user.Role == Roles.Admin) return false;
+
+        user.IsSecurityLocked = true;                    // blocks new logins (AsclepiusSignInManager)
+        user.LockedAt = now;
+        user.SecurityStamp = Guid.NewGuid().ToString();  // makes the cookies already issued invalid
+        logger.LogWarning("Watchdog locked user {UserId}.", userId);
+        return true;
+    }
     private static (string Severity, double Score) RiskOf(string rule) => rule switch
     {
         "BULK_READ" or "EXPORT_SPREE" => ("Critical", 0.95),

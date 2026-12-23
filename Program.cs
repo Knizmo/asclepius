@@ -101,6 +101,11 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.Configure<WatchdogOptions>(builder.Configuration.GetSection(WatchdogOptions.SectionName));
 builder.Services.AddHostedService<WatchdogWorker>();
 
+
+// A locked user is signed out within 10 seconds: Identity re-checks the security stamp in the cookie
+// (default is 30 minutes) and the watchdog changes that stamp when it locks an account.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromSeconds(10));
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
