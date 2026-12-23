@@ -32,13 +32,16 @@ Indexes: Identity defaults (`UserNameIndex` unique filtered, `EmailIndex`).
 | `DateOfBirth` | datetime2 | No | |
 | `BloodType` | nvarchar(10) | No | |
 | `AssignedDoctorId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
+| `LinkedUserId` | uniqueidentifier | Yes | Optional FK -> `AspNetUsers.Id` for a patient portal login (#8); unique when set. |
 
 Relationships:
 - `Patient.AssignedDoctorId` -> `AspNetUsers.Id` (`ApplicationUser.AssignedPatients`), **Restrict**.
+- `Patient.LinkedUserId` -> `AspNetUsers.Id` (optional, one-to-one), **Restrict**.
 
 Indexes:
 - `IX_Patients_AssignedDoctorId`
 - `IX_Patients_NationalIdHash` (unique)
+- `IX_Patients_LinkedUserId` (unique, filtered `[LinkedUserId] IS NOT NULL`)
 
 ### `MedicalRecords` (`MedicalRecord`)
 

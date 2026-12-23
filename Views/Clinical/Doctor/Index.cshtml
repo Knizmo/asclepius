@@ -1,0 +1,107 @@
+@model IReadOnlyList<Patient>
+@{
+    ViewData["Title"] = "My patients";
+    var query = ViewData["Query"] as string;
+    var page = (int)(ViewData["Page"] ?? 1);
+    var totalPages = (int)(ViewData["TotalPages"] ?? 1);
+    var totalCount = (int)(ViewData["TotalCount"] ?? 0);
+}
+
+<div class="page-head">
+    <div>
+        <h1>My patients</h1>
+        <p>@totalCount patient@(totalCount == 1 ? "" : "s") assigned to you. Opening a chart is recorded in the audit log.</p>
+    </div>
+</div>
+
+<section class="panel" aria-labelledby="patient-search-title">
+    <div class="panel-head">
+        <h2 id="patient-search-title">Find a patient</h2>
+        <span class="hint">Search by name</span>
+    </div>
+    <form method="get" asp-action="Index" class="form-row" role="search">
+        <div class="field" style="flex:1 1 260px">
+            <label for="q">Patient name</label>
+            <input id="q" name="q" value="@query" class="input" type="search" placeholder="e.g. Amira" autocomplete="off" />
+        </div>
+        <button type="submit" class="button button-primary">Search</button>
+        @if (!string.IsNullOrWhiteSpace(query))
+        {
+            <a class="button button-ghost" asp-action="Index">Clear</a>
+        }
+    </form>
+</section>
+
+<section class="panel mt-2" aria-labelledby="patient-list-title">
+    <div class="panel-head">
+        <h2 id="patient-list-title">Assigned patients</h2>
+        <span class="hint">Page @(page) of @totalPages</span>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>@(string.IsNullOrWhiteSpace(query) ? "No patients assigned" : "No patients match that name")</strong>
+            @(string.IsNullOrWhiteSpace(query)
+                ? "Patients appear here once an administrator assigns them to your account."
+                : "Try a shorter name, or clear the search to see all assigned patients.")
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption class="visually-hidden">Patients assigned to the signed-in doctor</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Date of birth</th>
+                        <th scope="col">Blood type</th>
+                        <th scope="col" class="num">Records</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var patient in Model)
+                {
+                    <tr>
+                        <td>
+                            <div>@patient.FullName</div>
+                            <div class="record-id mono">Patient #@patient.Id</div>
+                        </td>
+                        <td class="nowrap">@patient.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                        <td><span class="tag tag-neutral">@patient.BloodType</span></td>
+                        <td class="num">@patient.MedicalRecords.Count</td>
+                        <td class="nowrap">
+                            <a class="button button-sm" asp-action="Patient" asp-route-patientId="@patient.Id">Open chart</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav class="pagination" aria-label="Patient pages">
+                @if (page > 1)
+                {
+                    <a class="button button-sm" asp-action="Index" asp-route-q="@query" asp-route-page="@(page - 1)">Previous</a>
+                }
+                else
+                {
+                    <span class="button button-sm" aria-disabled="true" style="opacity:.45">Previous</span>
+                }
+                <span>Page @(page) of @totalPages</span>
+                @if (page < totalPages)
+                {
+                    <a class="button button-sm" asp-action="Index" asp-route-q="@query" asp-route-page="@(page + 1)">Next</a>
+                }
+                else
+                {
+                    <span class="button button-sm" aria-disabled="true" style="opacity:.45">Next</span>
+                }
+            </nav>
+        }
+    }
+</section>
