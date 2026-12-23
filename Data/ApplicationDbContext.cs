@@ -60,13 +60,23 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(p => p.BloodType).HasMaxLength(10).IsRequired();
             entity.Property(p => p.AssignedDoctorId).IsRequired();
 
+            entity.Property(p => p.LinkedUserId);
+
             entity.HasIndex(p => p.AssignedDoctorId);
             entity.HasIndex(p => p.NationalIdHash).IsUnique();
+            entity.HasIndex(p => p.LinkedUserId)
+                .IsUnique()
+                .HasFilter("[LinkedUserId] IS NOT NULL");
 
             entity.HasOne(p => p.AssignedDoctor)
                 .WithMany(u => u.AssignedPatients)
                 .HasForeignKey(p => p.AssignedDoctorId)
                 .HasPrincipalKey(u => u.Id)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.LinkedUser)
+                .WithMany()
+                .HasForeignKey(p => p.LinkedUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

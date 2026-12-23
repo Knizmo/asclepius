@@ -17,6 +17,7 @@ class Patient {
   +DateTime DateOfBirth
   +string BloodType
   +Guid AssignedDoctorId
+  +Guid? LinkedUserId
 }
 
 class MedicalRecord {
@@ -68,6 +69,7 @@ interface IDlpExportService {
 }
 
 ApplicationUser "1" -- "0..*" Patient : assignedDoctor >
+ApplicationUser "0..1" -- "0..*" Patient : linked account >
 Patient "1" *-- "0..*" MedicalRecord : has >
 ApplicationUser "1" -- "0..*" AuditLog : generates >
 ApplicationUser "1" -- "0..*" SecurityAlert : flagged in >
