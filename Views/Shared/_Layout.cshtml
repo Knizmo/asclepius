@@ -30,7 +30,10 @@
                 {
                     @if (User.IsInRole(Roles.Admin))
                     {
-                        <a asp-area="" asp-controller="Admin" asp-action="Index">Security dashboard</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Index">Overview</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Alerts">Alerts</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="AuditLogs">Audit logs</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Accounts">Accounts</a>
                     }
                     else if (User.IsInRole(Roles.Doctor))
                     {

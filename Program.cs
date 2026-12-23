@@ -91,6 +91,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Revalidate cookies sooner so a security stamp change (admin lock, #11) cuts existing sessions quickly.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 builder.Services.AddAsclepiusAuthorization();
 
 builder.Services.AddHttpContextAccessor();
