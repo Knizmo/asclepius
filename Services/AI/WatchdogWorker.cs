@@ -45,9 +45,13 @@ public class WatchdogWorker(
         var doctorOfPatient = await db.Patients
             .Select(p => new { p.Id, p.AssignedDoctorId })
             .ToDictionaryAsync(p => p.Id, p => p.AssignedDoctorId, ct);
+        var firstSeen = await db.AuditLogs
+            .GroupBy(l => l.UserId)
+            .Select(g => new { UserId = g.Key, First = g.Min(l => l.Timestamp) })
+            .ToDictionaryAsync(g => g.UserId, g => g.First, ct);
 
         // The history is only for comparison: keep the alerts that contain at least one new row.
-        var alerts = AuditAnomalyDetector.Detect(oldLogs.Concat(newLogs), doctorOfPatient)
+        var alerts = AuditAnomalyDetector.Detect(oldLogs.Concat(newLogs), doctorOfPatient, firstSeen)
             .Where(a => newLogs.Any(l => l.UserId.ToString() == a.UserId
                                          && l.Timestamp >= a.FromUtc && l.Timestamp <= a.ToUtc));
 
@@ -66,9 +70,8 @@ public class WatchdogWorker(
             log.ScannedAt = now;
         }
 
-        // One save = one transaction: the alerts and the "scanned" marks are stored together or not at all.
+        // One save = one transaction: alerts, locks and "scanned" marks are stored together or not at all.
         await db.SaveChangesAsync(ct);
-
 
         var audit = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
         foreach (var userId in locked)
@@ -110,6 +113,7 @@ public class WatchdogWorker(
 
         return reason.Length <= 500 ? reason : reason[..500];   // the column holds 500 characters
     }
+
     private async Task<bool> LockAsync(ApplicationDbContext db, Guid userId, DateTime now, CancellationToken ct)
     {
         var user = await db.Users.SingleAsync(u => u.Id == userId, ct);
@@ -123,6 +127,7 @@ public class WatchdogWorker(
         logger.LogWarning("Watchdog locked user {UserId}.", userId);
         return true;
     }
+
     private static (string Severity, double Score) RiskOf(string rule) => rule switch
     {
         "BULK_READ" or "EXPORT_SPREE" => ("Critical", 0.95),

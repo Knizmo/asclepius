@@ -11,8 +11,10 @@ public static class AuditAnomalyDetector
 
     /// <param name="logs">Recent audit rows, old and new.</param>
     /// <param name="doctorOfPatient">Patient id -> id of the assigned doctor.</param>
+    /// <param name="firstSeen">User id -> date of the user's first audit row ever.</param>
     public static List<SpikeAlert> Detect(
-        IEnumerable<AuditLog> logs, IReadOnlyDictionary<int, Guid> doctorOfPatient)
+        IEnumerable<AuditLog> logs, IReadOnlyDictionary<int, Guid> doctorOfPatient,
+        IReadOnlyDictionary<Guid, DateTime> firstSeen)
     {
         var doctors = doctorOfPatient.Values.Select(id => id.ToString()).ToHashSet();
         var alerts = new List<SpikeAlert>();
@@ -23,8 +25,7 @@ public static class AuditAnomalyDetector
             var events = userLogs.Select(ToEvent).ToList();
 
             // A new account has no usual hours or known IPs yet, so these two rules would always fire.
-            var isNew = events.Max(e => e.Timestamp) - events.Min(e => e.Timestamp) < TimeSpan.FromDays(LearningDays);
-            alerts.AddRange(RuleDetector.Detect(events)
+            var isNew = events.Max(e => e.Timestamp) - firstSeen[userLogs.Key] < TimeSpan.FromDays(LearningDays); alerts.AddRange(RuleDetector.Detect(events)
                 .Where(a => !isNew || a.Rule is not ("OFF_HOURS" or "NEW_IP_VOLUME")));
 
             alerts.AddRange(MlDetector.Detect(events, IsAssigned));

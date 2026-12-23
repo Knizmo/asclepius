@@ -28,10 +28,10 @@ A background service reads new `AuditLogs` rows, detects abnormal behaviour, wri
 ## Avoiding false alarms
 
 - Only the two critical rules lock an account. If failed logins locked accounts, anyone could block a doctor by typing wrong passwords.
-- `OFF_HOURS` and `NEW_IP_VOLUME` wait until a user has 7 days of history.
+- `OFF_HOURS` and `NEW_IP_VOLUME` wait until 7 days after the first audit row of the user.
 - `ML_LEAK` applies to doctors only, because only doctors have assigned patients.
 - The anonymous account is ignored, because all visitors share it.
-- No new alert is created while the user has an open alert that is as serious.
+- No new alert is created while the user has an open alert that is as serious. A more serious finding still creates one.
 
 On the sample data from #4 (1,909 events): 7 attacks out of 7 detected, 0 false alarms. On the seeded database (220 rows): 0 alerts.
 
@@ -53,10 +53,11 @@ Section `Watchdog` in the configuration: `IntervalSeconds` (60), `HistoryDays` (
 ## For the admin dashboard (#11)
 
 - To unlock: set `IsSecurityLocked = false` and `LockedAt = null`, and mark the alert as resolved. While it stays open, a new attack by the same user creates no new alert.
-- To find the audit rows of an alert: filter `AuditLogs` by `TargetUserId` and by the time window in `Reason`.
+- To find the audit rows of an alert: filter `AuditLogs` by `UserId` (the account named in the alert) and by the time window in `Reason`, not by `DetectedAt`.
 
 ## Known limits
 
 - An attack is detected at the next cycle, so up to 60 seconds after it starts.
+- Alerts have no direct link to their audit rows: use the user and the time window.
 - The sample attacks are synthetic and written by us.
 - A slow leak can become the new "normal" for ML.NET after several days.
