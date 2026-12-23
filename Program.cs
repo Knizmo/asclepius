@@ -3,6 +3,7 @@ using Asclepius.Middleware;
 using Asclepius.Models;
 using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
+using Asclepius.Services.DLP;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,6 +96,10 @@ builder.Services.AddAsclepiusAuthorization();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
+// Safe export (#10). The limiter is a singleton because it must remember the previous exports.
+builder.Services.AddScoped<SafeExportService>();
+builder.Services.AddSingleton<DownloadRateLimiter>();
 
 builder.Services.AddControllersWithViews();
 

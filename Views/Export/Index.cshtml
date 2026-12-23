@@ -1,0 +1,28 @@
+﻿@using Asclepius.Services.DLP
+@{
+    ViewData["Title"] = "Safe export";
+}
+
+<h1 class="h3">Safe export</h1>
+
+@if (ViewData["Blocked"] is true)
+{
+    <div class="alert alert-danger" role="alert">
+        Export blocked: the limit is @DownloadRateLimiter.MaxPatients patients per export
+        and @DownloadRateLimiter.MaxExportsPerHour exports per hour. This attempt was recorded.
+    </div>
+}
+
+<p>
+    Exports your own patients. Names, national IDs and birth dates are masked, and medical details are never included.
+</p>
+
+<form asp-action="Download" method="post" class="row g-2 align-items-end">
+    <div class="col-auto">
+        <label for="count" class="form-label">Number of patients</label>
+        <input id="count" name="count" type="number" min="1" value="50" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Download CSV</button>
+    </div>
+</form>
