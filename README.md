@@ -18,6 +18,8 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Security: Roles & Authorization](docs/SECURITY.md)
 - [Column Encryption](docs/ENCRYPTION.md)
 - [Audit Logging](docs/AUDIT.md)
+- [Demo Script & Verification](docs/DEMO.md)
+- [Known Limitations](docs/LIMITATIONS.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack
