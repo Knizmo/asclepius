@@ -16,7 +16,7 @@ public class ExportController(
     public IActionResult Index() => View();
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Download(int count)
+    public async Task<IActionResult> Download(int count, string format = "csv")
     {
         count = Math.Max(1, count);
         var doctorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -32,6 +32,9 @@ public class ExportController(
 
         var rows = await exports.GetRowsAsync(doctorId, count);
         await audit.LogAsync(AuditActions.SafeExport, recordsAffected: rows.Count);
-        return File(SafeExportService.ToCsv(rows), "text/csv", "patients-masked.csv");
+        return format == "pdf"
+            ? File(ExportPdf.Create(rows), "application/pdf", "patients-masked.pdf")
+            : File(SafeExportService.ToCsv(rows), "text/csv", "patients-masked.csv");
+
     }
 }
