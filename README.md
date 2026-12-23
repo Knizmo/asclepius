@@ -19,6 +19,7 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Column Encryption](docs/ENCRYPTION.md)
 - [Audit Logging](docs/AUDIT.md)
 - [UML Diagrams](docs/diagrams/)
+- [Design Report (PDF, French)](docs/rapport/Rapport_Conception_Asclepius.pdf)
 
 ## Tech Stack
 
