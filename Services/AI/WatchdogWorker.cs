@@ -10,7 +10,8 @@ namespace Asclepius.Services.AI;
 
 /// <summary>Background loop (#9): scans new audit rows and raises security alerts.</summary>
 public class WatchdogWorker(
-    IServiceScopeFactory scopes, IOptions<WatchdogOptions> options, ILogger<WatchdogWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, IHttpClientFactory http, IConfiguration config,
+    IOptions<WatchdogOptions> options, ILogger<WatchdogWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -91,10 +92,23 @@ public class WatchdogWorker(
             TargetUserId = userId,
             Severity = severity,
             AnomalyScore = score,
-            Reason = $"{alert.Rule}: {alert.Count} events, {alert.FromUtc:yyyy-MM-dd HH:mm} to {alert.ToUtc:HH:mm} UTC.",
+            Reason = await DescribeAsync(alert),
             DetectedAt = now
         });
         logger.LogWarning("Watchdog alert {Severity} {Rule} for user {UserId}.", severity, alert.Rule, userId);
+    }
+
+    // The facts always come first. Groq only adds a sentence, and without it the alert is still complete.
+    private async Task<string> DescribeAsync(SpikeAlert alert)
+    {
+        var reason = $"{alert.Rule}: {alert.Count} events, {alert.FromUtc:yyyy-MM-dd HH:mm} to {alert.ToUtc:HH:mm} UTC.";
+
+        var writer = new AlertTextWriter(http.CreateClient(), config["GROQ_API_KEY"], options.Value.GroqModel);
+        var text = await writer.WriteAsync(alert);
+        if (text.Problem is not null) logger.LogWarning("Groq text not used: {Problem}", text.Problem);
+        if (text.FromLlm) reason += " " + text.Text;
+
+        return reason.Length <= 500 ? reason : reason[..500];   // the column holds 500 characters
     }
     private async Task<bool> LockAsync(ApplicationDbContext db, Guid userId, DateTime now, CancellationToken ct)
     {

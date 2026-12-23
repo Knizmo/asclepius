@@ -99,6 +99,7 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 
 // AI watchdog (#9): background scan of AuditLogs.
 builder.Services.Configure<WatchdogOptions>(builder.Configuration.GetSection(WatchdogOptions.SectionName));
+builder.Services.AddHttpClient();
 builder.Services.AddHostedService<WatchdogWorker>();
 
 
