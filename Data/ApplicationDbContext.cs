@@ -117,10 +117,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(a => a.IpAddress).HasMaxLength(64).IsRequired();
             entity.Property(a => a.Timestamp).IsRequired();
             entity.Property(a => a.RecordsAffectedCount).IsRequired();
+            entity.Property(a => a.TargetUserId);
             entity.Property(a => a.IsScanned).IsRequired();
             entity.Property(a => a.ScannedAt);
 
             entity.HasIndex(a => a.UserId);
+            entity.HasIndex(a => a.TargetUserId);
             entity.HasIndex(a => a.PatientIdAccessed);
             entity.HasIndex(a => a.ActionType);
             entity.HasIndex(a => a.Timestamp);
@@ -130,6 +132,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(a => a.User)
                 .WithMany(u => u.AuditLogs)
                 .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.TargetUser)
+                .WithMany()
+                .HasForeignKey(a => a.TargetUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(a => a.Patient)

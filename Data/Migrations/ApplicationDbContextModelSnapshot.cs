@@ -134,6 +134,9 @@ namespace Asclepius.Data.Migrations
                     b.Property<DateTime?>("ScannedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2");
 
@@ -147,6 +150,8 @@ namespace Asclepius.Data.Migrations
                     b.HasIndex("IsScanned");
 
                     b.HasIndex("PatientIdAccessed");
+
+                    b.HasIndex("TargetUserId");
 
                     b.HasIndex("Timestamp");
 
@@ -431,6 +436,11 @@ namespace Asclepius.Data.Migrations
                         .HasForeignKey("PatientIdAccessed")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Asclepius.Models.ApplicationUser", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Asclepius.Models.ApplicationUser", "User")
                         .WithMany("AuditLogs")
                         .HasForeignKey("UserId")
@@ -438,6 +448,8 @@ namespace Asclepius.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Patient");
+
+                    b.Navigation("TargetUser");
 
                     b.Navigation("User");
                 });

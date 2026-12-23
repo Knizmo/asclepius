@@ -1,12 +1,153 @@
+@model Asclepius.Models.ViewModels.Admin.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Admin";
+    ViewData["Title"] = "Security dashboard";
+}
+@functions {
+    static string SevClass(string? s) => (s ?? "").ToLowerInvariant() switch
+    {
+        "critical" => "tag-danger",
+        "high" => "tag-danger",
+        "medium" => "tag-warn",
+        "low" => "tag-info",
+        _ => "tag-neutral"
+    };
 }
 
-<h1 class="h3">Admin area</h1>
-
-<div class="alert alert-info" role="alert">
-    Placeholder protected by the <code>AdminOnly</code> policy.
-    The security dashboard (alerts, audit log table, account lock/unlock) lands in #11.
+<div class="page-head">
+    <div>
+        <h1>Security operations</h1>
+        <p>Live audit trail, alerts and account state. Alerts are created by the AI watchdog (#9); actions here are written to the audit log.</p>
+    </div>
+    <div class="page-actions">
+        <a class="button button-primary" asp-action="AuditLogs">Open audit logs</a>
+    </div>
 </div>
 
-<p class="mb-0">Signed in as <strong>@User.Identity?.Name</strong>.</p>
+<partial name="_AdminTabs" />
+
+<div class="stat-row">
+    <a class="stat @(Model.ActiveAlerts > 0 ? "is-alert" : "")" asp-action="Alerts" asp-route-status="open">
+        <span class="stat-label">Active alerts</span>
+        <span class="stat-value">@Model.ActiveAlerts</span>
+        <span class="stat-note">Unresolved security alerts</span>
+    </a>
+    <a class="stat @(Model.HighSeverityAlerts > 0 ? "is-alert" : "")" asp-action="Alerts" asp-route-status="open">
+        <span class="stat-label">High / critical</span>
+        <span class="stat-value">@Model.HighSeverityAlerts</span>
+        <span class="stat-note">Unresolved, highest severity</span>
+    </a>
+    <a class="stat" asp-action="Accounts">
+        <span class="stat-label">Locked accounts</span>
+        <span class="stat-value">@Model.LockedAccounts</span>
+        <span class="stat-note">Suspended by security</span>
+    </a>
+    <div class="stat">
+        <span class="stat-label">Audit events</span>
+        <span class="stat-value">@Model.AuditEvents24h</span>
+        <span class="stat-note">Written in the last 24 hours</span>
+    </div>
+</div>
+
+<div class="two-col mt-2">
+    <section class="panel" aria-labelledby="recent-alerts-title">
+        <div class="panel-head">
+            <h2 id="recent-alerts-title">Recent security alerts</h2>
+            <a class="hint" asp-action="Alerts">All alerts</a>
+        </div>
+
+        @if (Model.RecentAlerts.Count == 0)
+        {
+            <div class="empty-state">
+                <strong>No security alerts yet</strong>
+                The watchdog has not raised any anomaly. Seeded baseline activity is normal.
+            </div>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="data-table">
+                    <caption class="visually-hidden">Most recent unresolved security alerts</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Detected</th>
+                            <th scope="col">Severity</th>
+                            <th scope="col">Account</th>
+                            <th scope="col">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var alert in Model.RecentAlerts)
+                    {
+                        var from = alert.DetectedAt.AddMinutes(-30).ToString("yyyy-MM-dd");
+                        var to = alert.DetectedAt.AddMinutes(5).ToString("yyyy-MM-dd");
+                        <tr>
+                            <td class="nowrap"><span class="mono">@alert.DetectedAt.ToString("MM-dd HH:mm")</span></td>
+                            <td><span class="tag @SevClass(alert.Severity)">@alert.Severity</span></td>
+                            <td>@(alert.TargetUser?.Email ?? alert.TargetUserId.ToString())</td>
+                            <td>
+                                @alert.Reason
+                                <div class="mt-1"><a asp-action="AuditLogs" asp-route-userId="@alert.TargetUserId" asp-route-from="@from" asp-route-to="@to">View audit trail</a></div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <aside class="stack">
+        <partial name="_AttackSimulatorSlot" />
+        <section class="panel" aria-labelledby="next-steps-title">
+            <div class="panel-head">
+                <h2 id="next-steps-title">Investigation shortcuts</h2>
+            </div>
+            <ul class="mb-0" style="padding-left:1.1rem">
+                <li><a asp-action="AuditLogs" asp-route-action="UNAUTHORIZED_ACCESS">Denied access attempts</a></li>
+                <li><a asp-action="AuditLogs" asp-route-action="LOGIN_FAIL">Failed logins</a></li>
+                <li><a asp-action="AuditLogs" asp-route-action="SAFE_EXPORT">Safe exports</a></li>
+                <li><a asp-action="Accounts">Manage locked accounts</a></li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<section class="panel mt-2" aria-labelledby="recent-logs-title">
+    <div class="panel-head">
+        <h2 id="recent-logs-title">Recent audit activity</h2>
+        <a class="hint" asp-action="AuditLogs">All audit logs</a>
+    </div>
+    @if (Model.RecentLogs.Count == 0)
+    {
+        <div class="empty-state"><strong>No audit rows yet</strong></div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption class="visually-hidden">Ten most recent audit rows</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Timestamp</th>
+                        <th scope="col">User</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col">IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var log in Model.RecentLogs)
+                {
+                    <tr>
+                        <td class="nowrap"><span class="mono">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</span></td>
+                        <td>@(log.User?.Email ?? log.UserId.ToString())</td>
+                        <td><span class="tag tag-neutral">@log.ActionType</span></td>
+                        <td>@(log.PatientIdAccessed?.ToString() ?? "—")</td>
+                        <td class="mono">@log.IpAddress</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

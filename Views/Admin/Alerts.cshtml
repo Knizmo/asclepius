@@ -1,0 +1,125 @@
+@model Asclepius.Models.ViewModels.Admin.AlertListViewModel
+@{
+    ViewData["Title"] = "Security alerts";
+    string SevClass(string? s) => (s ?? "").ToLowerInvariant() switch
+    {
+        "critical" => "tag-danger",
+        "high" => "tag-danger",
+        "medium" => "tag-warn",
+        "low" => "tag-info",
+        _ => "tag-neutral"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1>Security alerts</h1>
+        <p>Anomaly alerts raised by the AI watchdog against audit events (#9). Each row links to the account's audit trail around the detection time.</p>
+    </div>
+</div>
+
+<partial name="_AdminTabs" />
+
+<section class="panel" aria-labelledby="alert-filter-title">
+    <div class="panel-head">
+        <h2 id="alert-filter-title">Filter alerts</h2>
+        <span class="hint">@Model.TotalCount result@(Model.TotalCount == 1 ? "" : "s")</span>
+    </div>
+    <form method="get" asp-action="Alerts" class="form-row" role="search">
+        <div class="field">
+            <label for="severity">Severity</label>
+            <select id="severity" name="severity" class="select">
+                <option value="">All severities</option>
+                @foreach (var s in new[] { "Low", "Medium", "High", "Critical" })
+                {
+                    <option value="@s" selected="@(string.Equals(Model.Severity, s, StringComparison.OrdinalIgnoreCase))">@s</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status" class="select">
+                <option value="">All statuses</option>
+                <option value="open" selected="@(string.Equals(Model.Status, "open", StringComparison.OrdinalIgnoreCase))">Open</option>
+                <option value="resolved" selected="@(string.Equals(Model.Status, "resolved", StringComparison.OrdinalIgnoreCase))">Resolved</option>
+            </select>
+        </div>
+        <button type="submit" class="button button-primary">Apply filters</button>
+        <a class="button button-ghost" asp-action="Alerts">Reset</a>
+    </form>
+</section>
+
+<section class="panel mt-2" aria-labelledby="alert-list-title">
+    <div class="panel-head">
+        <h2 id="alert-list-title">Alert feed</h2>
+        <span class="hint">Page @(Model.Page) of @Model.TotalPages</span>
+    </div>
+
+    @if (Model.Alerts.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>No alerts match these filters</strong>
+            When the watchdog detects anomalous access it creates a SecurityAlert here with a plain-English reason and a score.
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption class="visually-hidden">Security alerts</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Detected (UTC)</th>
+                        <th scope="col">Severity</th>
+                        <th scope="col">Account</th>
+                        <th scope="col">Reason</th>
+                        <th scope="col" class="num">Score</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Evidence</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var alert in Model.Alerts)
+                {
+                    var from = alert.DetectedAt.AddMinutes(-30).ToString("yyyy-MM-dd");
+                    var to = alert.DetectedAt.AddMinutes(5).ToString("yyyy-MM-dd");
+                    <tr>
+                        <td class="nowrap"><span class="mono">@alert.DetectedAt.ToString("yyyy-MM-dd HH:mm")</span></td>
+                        <td><span class="tag @SevClass(alert.Severity)">@alert.Severity</span></td>
+                        <td>
+                            @(alert.TargetUser?.Email ?? alert.TargetUserId.ToString())
+                            @if (alert.TargetUser?.IsSecurityLocked == true)
+                            {
+                                <div class="mt-1"><span class="tag tag-danger">Suspended</span></div>
+                            }
+                        </td>
+                        <td>@alert.Reason</td>
+                        <td class="num mono">@alert.AnomalyScore.ToString("0.00")</td>
+                        <td>
+                            <span class="tag @(alert.IsResolved ? "tag-ok" : "tag-warn")">@(alert.IsResolved ? "Resolved" : (string.IsNullOrWhiteSpace(alert.Status) ? "Open" : alert.Status))</span>
+                        </td>
+                        <td class="nowrap">
+                            <a class="button button-sm" asp-action="AuditLogs" asp-route-userId="@alert.TargetUserId" asp-route-from="@from" asp-route-to="@to">Audit trail</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pagination" aria-label="Alert pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="button button-sm" asp-action="Alerts" asp-route-severity="@Model.Severity" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                <span>Page @(Model.Page) of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="button button-sm" asp-action="Alerts" asp-route-severity="@Model.Severity" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</section>

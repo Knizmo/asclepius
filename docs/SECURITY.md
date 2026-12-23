@@ -84,6 +84,19 @@ Diagnosis, prescription and national id are encrypted at rest with AES-256-GCM t
 converter — details in [ENCRYPTION.md](ENCRYPTION.md). Access control still decides *who* may load a
 row; the encryption protects a stolen database file or backup.
 
+## Admin security dashboard (#11)
+
+Admin-only routes (`AdminOnly` policy) under `/Admin`:
+
+| Route | Purpose |
+| --- | --- |
+| `/Admin` | Counts, recent alerts, recent audit activity, attack-simulator slot for #12 |
+| `/Admin/Alerts` | Alert feed with severity/status filter and audit-trail links |
+| `/Admin/AuditLogs` | Audit table filtered by user, patient, action, and UTC date |
+| `/Admin/Accounts` | Account list with Lock / Unlock |
+
+**Lock semantics.** Locking sets `IsSecurityLocked = true`, `LockedAt = now`, `LockoutEnd` far future, and rotates the security stamp so existing cookies are revalidated within one minute (`SecurityStampValidatorOptions.ValidationInterval`). Unlock clears all of those and the failed-attempt count. Both actions write `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` to `AuditLogs` with the admin as `UserId` and the affected account as `TargetUserId`. The reserved anonymous audit actor and the signed-in admin cannot be locked from this screen.
+
 ## What #5 does not cover
 
 - Audit persistence for denied access — done in #7, see [AUDIT.md](AUDIT.md).
