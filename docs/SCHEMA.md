@@ -67,7 +67,7 @@ Indexes:
 | `Id` | bigint (identity) | No | PK. |
 | `UserId` | uniqueidentifier | No | FK -> `AspNetUsers.Id`. |
 | `PatientIdAccessed` | int | Yes | FK -> `Patients.Id` (null for bulk/non-patient actions). |
-| `ActionType` | nvarchar(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`. |
+| `ActionType` | nvarchar(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`, `ACCOUNT_LOCKED` (#9). |
 | `IpAddress` | nvarchar(64) | No | |
 | `Timestamp` | datetime2 | No | |
 | `RecordsAffectedCount` | int | No | |
