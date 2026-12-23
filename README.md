@@ -17,6 +17,7 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Database Setup & Migrations](docs/DATABASE.md)
 - [Security: Roles & Authorization](docs/SECURITY.md)
 - [Column Encryption](docs/ENCRYPTION.md)
+- [Safe Export (DLP)](docs/DLP.md)
 - [Audit Logging](docs/AUDIT.md)
 - [UML Diagrams](docs/diagrams/)
 
