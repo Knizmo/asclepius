@@ -44,12 +44,12 @@
             <input id="patientId" name="patientId" type="number" min="1" class="input" value="@Model.PatientId" placeholder="Any" style="width:8rem" />
         </div>
         <div class="field">
-            <label for="action">Action</label>
-            <select id="action" name="action" class="select">
+            <label for="actionType">Action</label>
+            <select id="actionType" name="actionType" class="select">
                 <option value="">All actions</option>
                 @foreach (var a in AuditActions.All)
                 {
-                    <option value="@a" selected="@(Model.Action == a)">@a</option>
+                    <option value="@a" selected="@(Model.ActionType == a)">@a</option>
                 }
             </select>
         </div>
@@ -109,7 +109,7 @@
                         <td>
                             @if (log.PatientIdAccessed is int pid)
                             {
-                                <a asp-action="AuditLogs" asp-route-patientId="@pid" asp-route-action="@log.ActionType">#@pid</a>
+                                <a asp-action="AuditLogs" asp-route-patientId="@pid" asp-route-actionType="@log.ActionType">#@pid</a>
                             }
                             else
                             {
@@ -118,7 +118,11 @@
                         </td>
                         <td class="num">@log.RecordsAffectedCount</td>
                         <td>
-                            @if (log.TargetUserId is Guid tid)
+                            @if (log.TargetUser is not null)
+                            {
+                                @log.TargetUser.Email
+                            }
+                            else if (log.TargetUserId is Guid tid)
                             {
                                 <span class="mono">@tid.ToString()[..8]</span>
                             }
@@ -151,7 +155,7 @@
                 {
                     <a class="button button-sm" asp-action="AuditLogs"
                        asp-route-userId="@Model.UserId" asp-route-patientId="@Model.PatientId"
-                       asp-route-action="@Model.Action" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
+                       asp-route-actionType="@Model.ActionType" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
                        asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page - 1)">Previous</a>
                 }
                 <span>Page @(Model.Page) of @Model.TotalPages</span>
@@ -159,7 +163,7 @@
                 {
                     <a class="button button-sm" asp-action="AuditLogs"
                        asp-route-userId="@Model.UserId" asp-route-patientId="@Model.PatientId"
-                       asp-route-action="@Model.Action" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
+                       asp-route-actionType="@Model.ActionType" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
                        asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page + 1)">Next</a>
                 }
             </nav>

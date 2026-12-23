@@ -95,7 +95,7 @@ Admin-only routes (`AdminOnly` policy) under `/Admin`:
 | `/Admin/AuditLogs` | Audit table filtered by user, patient, action, and UTC date |
 | `/Admin/Accounts` | Account list with Lock / Unlock |
 
-**Lock semantics.** Locking sets `IsSecurityLocked = true`, `LockedAt = now`, `LockoutEnd` far future, and rotates the security stamp so existing cookies are revalidated within one minute (`SecurityStampValidatorOptions.ValidationInterval`). Unlock clears all of those and the failed-attempt count. Both actions write `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` to `AuditLogs` with the admin as `UserId` and the affected account as `TargetUserId`. The reserved anonymous audit actor and the signed-in admin cannot be locked from this screen.
+**Lock semantics.** Locking sets `IsSecurityLocked = true`, `LockedAt = now`, `LockoutEnd` far future, and rotates the security stamp so existing cookies are revalidated promptly (`SecurityStampValidatorOptions.ValidationInterval`). Unlock clears all of those, resets the failed-attempt count, and marks the user's open `SecurityAlerts` resolved (`IsResolved = true`, `Status = "Resolved"`) so a later attack can raise a fresh alert. Both actions write `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` to `AuditLogs` with the admin as `UserId` and the affected account as `TargetUserId`. The reserved anonymous audit actor and the signed-in admin cannot be locked or modified from this screen.
 
 ## What #5 does not cover
 
