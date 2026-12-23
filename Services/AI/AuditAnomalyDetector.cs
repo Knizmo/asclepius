@@ -1,4 +1,4 @@
-﻿using Asclepius.Models;
+using Asclepius.Models;
 using Asclepius.Services.AI.Spike;
 using Asclepius.Services.Audit;
 
@@ -25,7 +25,8 @@ public static class AuditAnomalyDetector
             var events = userLogs.Select(ToEvent).ToList();
 
             // A new account has no usual hours or known IPs yet, so these two rules would always fire.
-            var isNew = events.Max(e => e.Timestamp) - firstSeen[userLogs.Key] < TimeSpan.FromDays(LearningDays); alerts.AddRange(RuleDetector.Detect(events)
+            var isNew = events.Max(e => e.Timestamp) - firstSeen[userLogs.Key] < TimeSpan.FromDays(LearningDays);
+            alerts.AddRange(RuleDetector.Detect(events)
                 .Where(a => !isNew || a.Rule is not ("OFF_HOURS" or "NEW_IP_VOLUME")));
 
             alerts.AddRange(MlDetector.Detect(events, IsAssigned));
