@@ -3,6 +3,7 @@ using Asclepius.Middleware;
 using Asclepius.Models;
 using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
+using Asclepius.Services.AI;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,6 +96,10 @@ builder.Services.AddAsclepiusAuthorization();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
+// AI watchdog (#9): background scan of AuditLogs.
+builder.Services.Configure<WatchdogOptions>(builder.Configuration.GetSection(WatchdogOptions.SectionName));
+builder.Services.AddHostedService<WatchdogWorker>();
 
 builder.Services.AddControllersWithViews();
 
