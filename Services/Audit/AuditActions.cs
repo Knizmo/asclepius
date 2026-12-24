@@ -13,4 +13,12 @@ public static class AuditActions
     public const string BulkExportBlocked = "BULK_EXPORT_BLOCKED";
     public const string LoginFail = "LOGIN_FAIL";
     public const string UnauthorizedAccess = "UNAUTHORIZED_ACCESS";
+    public const string AccountLocked = "ACCOUNT_LOCKED";
+    public const string AccountUnlocked = "ACCOUNT_UNLOCKED";
+
+    public static readonly string[] All =
+    [
+        ViewRecord, EditRecord, SafeExport, BulkExport, BulkExportBlocked,
+        LoginFail, UnauthorizedAccess, AccountLocked, AccountUnlocked
+    ];
 }

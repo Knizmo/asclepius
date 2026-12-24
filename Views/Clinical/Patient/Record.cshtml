@@ -1,0 +1,81 @@
+@model Patient
+@{
+    ViewData["Title"] = "My medical record";
+    var records = Model.MedicalRecords.OrderByDescending(r => r.CreatedAt).ToList();
+}
+
+<div class="page-head">
+    <div class="identity-block">
+        <h1>My medical record</h1>
+        <div class="sub">@Model.FullName &middot; Patient #@Model.Id</div>
+    </div>
+    <div class="page-actions">
+        <span class="tag tag-accent">Encrypted record</span>
+    </div>
+</div>
+
+<div class="chart-grid">
+    <section class="panel" aria-labelledby="my-records-title">
+        <div class="panel-head">
+            <h2 id="my-records-title">Medical records</h2>
+            <span class="hint">@records.Count entr@(records.Count == 1 ? "y" : "ies")</span>
+        </div>
+
+        @if (records.Count == 0)
+        {
+            <div class="empty-state">
+                <strong>No medical records yet</strong>
+                Records appear here after a clinician adds a diagnosis or prescription.
+            </div>
+        }
+        else
+        {
+            <div class="record-list">
+                @foreach (var record in records)
+                {
+                    <article class="record-card">
+                        <header>
+                            <h3>@record.CreatedAt.ToString("MMM d, yyyy")</h3>
+                            <span class="record-date mono">Record #@record.Id</span>
+                        </header>
+                        <dl>
+                            <dt>Diagnosis</dt>
+                            <dd>@record.EncryptedDiagnosis</dd>
+                            <dt>Prescription</dt>
+                            <dd>@record.EncryptedPrescription</dd>
+                            <dt>Clinician</dt>
+                            <dd>@(record.Doctor?.FullName ?? "—")</dd>
+                        </dl>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <aside class="stack">
+        <section class="panel" aria-labelledby="my-details-title">
+            <div class="panel-head">
+                <h2 id="my-details-title">My details</h2>
+            </div>
+            <dl class="meta-list">
+                <div>
+                    <dt>Date of birth</dt>
+                    <dd>@Model.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+                </div>
+                <div>
+                    <dt>Blood type</dt>
+                    <dd>@Model.BloodType</dd>
+                </div>
+                <div>
+                    <dt>Assigned doctor</dt>
+                    <dd>@(Model.AssignedDoctor?.FullName ?? "—")</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="alert-box" aria-label="Privacy notice">
+            <strong>Private to you.</strong>
+            You are viewing only the record linked to your account. This read was written to the audit log.
+        </section>
+    </aside>
+</div>

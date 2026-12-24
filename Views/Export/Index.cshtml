@@ -1,29 +1,34 @@
-﻿@using Asclepius.Services.DLP
+@using Asclepius.Services.DLP
 @{
     ViewData["Title"] = "Safe export";
 }
 
-<h1 class="h3">Safe export</h1>
+<div class="page-head">
+    <div>
+        <h1>Safe export</h1>
+        <p>Exports your own patients. Names, national IDs and birth dates are masked, and medical details are never included.</p>
+    </div>
+</div>
 
 @if (ViewData["Blocked"] is true)
 {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert-box danger mb-2" role="alert">
         Export blocked: the limit is @DownloadRateLimiter.MaxPatients patients per export
         and @DownloadRateLimiter.MaxExportsPerHour exports per hour. This attempt was recorded.
     </div>
 }
 
-<p>
-    Exports your own patients. Names, national IDs and birth dates are masked, and medical details are never included.
-</p>
-
-<form asp-action="Download" method="post" class="row g-2 align-items-end">
-    <div class="col-auto">
-        <label for="count" class="form-label">Number of patients</label>
-        <input id="count" name="count" type="number" min="1" value="50" class="form-control" />
+<section class="panel" aria-labelledby="export-title">
+    <div class="panel-head">
+        <h2 id="export-title">Choose the size and the format</h2>
+        <span class="hint">Every export is recorded in the audit log</span>
     </div>
-    <div class="col-auto">
-        <button type="submit" name="format" value="csv" class="btn btn-primary">Download CSV</button>
-        <button type="submit" name="format" value="pdf" class="btn btn-outline-primary">Download PDF</button>
-    </div>
-</form>
+    <form asp-action="Download" method="post" class="form-row">
+        <div class="field">
+            <label for="count">Number of patients</label>
+            <input id="count" name="count" type="number" min="1" value="50" class="input" />
+        </div>
+        <button type="submit" name="format" value="csv" class="button button-primary">Download CSV</button>
+        <button type="submit" name="format" value="pdf" class="button">Download PDF</button>
+    </form>
+</section>

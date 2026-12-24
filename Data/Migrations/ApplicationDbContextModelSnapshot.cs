@@ -134,6 +134,9 @@ namespace Asclepius.Data.Migrations
                     b.Property<DateTime?>("ScannedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2");
 
@@ -147,6 +150,8 @@ namespace Asclepius.Data.Migrations
                     b.HasIndex("IsScanned");
 
                     b.HasIndex("PatientIdAccessed");
+
+                    b.HasIndex("TargetUserId");
 
                     b.HasIndex("Timestamp");
 
@@ -219,6 +224,9 @@ namespace Asclepius.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("LinkedUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("NationalIdHash")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -227,6 +235,10 @@ namespace Asclepius.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedDoctorId");
+
+                    b.HasIndex("LinkedUserId")
+                        .IsUnique()
+                        .HasFilter("[LinkedUserId] IS NOT NULL");
 
                     b.HasIndex("NationalIdHash")
                         .IsUnique();
@@ -424,6 +436,11 @@ namespace Asclepius.Data.Migrations
                         .HasForeignKey("PatientIdAccessed")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Asclepius.Models.ApplicationUser", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Asclepius.Models.ApplicationUser", "User")
                         .WithMany("AuditLogs")
                         .HasForeignKey("UserId")
@@ -431,6 +448,8 @@ namespace Asclepius.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Patient");
+
+                    b.Navigation("TargetUser");
 
                     b.Navigation("User");
                 });
@@ -462,7 +481,14 @@ namespace Asclepius.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Asclepius.Models.ApplicationUser", "LinkedUser")
+                        .WithMany()
+                        .HasForeignKey("LinkedUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AssignedDoctor");
+
+                    b.Navigation("LinkedUser");
                 });
 
             modelBuilder.Entity("Asclepius.Models.SecurityAlert", b =>

@@ -1,9 +1,9 @@
 using Asclepius.Data;
 using Asclepius.Middleware;
 using Asclepius.Models;
+using Asclepius.Services.DLP;
 using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
-using Asclepius.Services.DLP;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -92,14 +92,20 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-builder.Services.AddAsclepiusAuthorization();
+// Revalidate cookies sooner so a security stamp change (admin lock, #11) cuts existing sessions quickly.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
 
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddAsclepiusAuthorization();
 
 // Safe export (#10). The limiter is a singleton because it must remember the previous exports.
 builder.Services.AddScoped<SafeExportService>();
 builder.Services.AddSingleton<DownloadRateLimiter>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 
 builder.Services.AddControllersWithViews();
 

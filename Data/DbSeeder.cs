@@ -28,12 +28,13 @@ public static class DbSeeder
 
         var admin = await EnsureUserAsync(userManager, "admin@asclepius.local", "System Admin", "Admin", DefaultPassword);
         var doctors = await EnsureDoctorsAsync(userManager);
-        await EnsurePatientUsersAsync(userManager);
+        var patientUsers = await EnsurePatientUsersAsync(userManager);
 
         // Idempotent: if patients already exist, do not reseed synthetic data.
         if (await context.Patients.AsNoTracking().AnyAsync(cancellationToken))
         {
             logger.LogInformation("DbSeeder: patients already exist; skipping synthetic patient/record/log seed.");
+            await EnsurePatientLinksAsync(context, patientUsers, logger, cancellationToken);
             await WarnAboutLegacyPlaintextAsync(context, logger, cancellationToken);
             return;
         }
@@ -67,6 +68,8 @@ public static class DbSeeder
             context.ChangeTracker.AutoDetectChangesEnabled = previousAutoDetect;
             context.ChangeTracker.Clear();
         }
+
+        await EnsurePatientLinksAsync(context, patientUsers, logger, cancellationToken);
 
         logger.LogInformation(
             "DbSeeder: seeded {Patients} patients, {Records} medical records, {Logs} audit logs (seed={Seed}).",
@@ -140,7 +143,7 @@ public static class DbSeeder
         return doctors;
     }
 
-    private static async Task EnsurePatientUsersAsync(UserManager<ApplicationUser> userManager)
+    private static async Task<List<ApplicationUser>> EnsurePatientUsersAsync(UserManager<ApplicationUser> userManager)
     {
         var names = new[]
         {
@@ -149,10 +152,53 @@ public static class DbSeeder
             "[SYNTHETIC] Patient Three"
         };
 
+        var users = new List<ApplicationUser>();
         for (var i = 0; i < names.Length; i++)
         {
             var email = $"patient.{i + 1:00}@asclepius.local";
-            await EnsureUserAsync(userManager, email, names[i], "Patient", DefaultPassword);
+            users.Add(await EnsureUserAsync(userManager, email, names[i], "Patient", DefaultPassword));
+        }
+
+        return users;
+    }
+
+    /// <summary>
+    /// Links patient.01..03 to three synthetic Patient rows (#8). Idempotent: existing links are kept,
+    /// and it picks the lowest unlinked patient ids so repeated runs do not reshuffle the mapping.
+    /// </summary>
+    private static async Task EnsurePatientLinksAsync(
+        ApplicationDbContext context,
+        List<ApplicationUser> patientUsers,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var linkedUserIds = await context.Patients.AsNoTracking()
+            .Where(p => p.LinkedUserId != null)
+            .Select(p => p.LinkedUserId!.Value)
+            .ToListAsync(cancellationToken);
+
+        var linked = linkedUserIds.ToHashSet();
+        var unlinkedPatients = await context.Patients
+            .Where(p => p.LinkedUserId == null)
+            .OrderBy(p => p.Id)
+            .Take(patientUsers.Count)
+            .ToListAsync(cancellationToken);
+
+        var changed = 0;
+        foreach (var user in patientUsers)
+        {
+            if (linked.Contains(user.Id)) continue;
+            var next = unlinkedPatients.FirstOrDefault(p => p.LinkedUserId == null);
+            if (next is null) break;
+            next.LinkedUserId = user.Id;
+            linked.Add(user.Id);
+            changed++;
+        }
+
+        if (changed > 0)
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("DbSeeder: linked {Count} patient login account(s) to synthetic records.", changed);
         }
     }
 

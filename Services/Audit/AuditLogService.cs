@@ -17,7 +17,7 @@ public sealed class AuditLogService : IAuditLogService
         _logger = logger;
     }
 
-    public async Task LogAsync(string action, int? patientId = null, int recordsAffected = 1, Guid? userId = null)
+    public async Task LogAsync(string action, int? patientId = null, int recordsAffected = 1, Guid? userId = null, Guid? targetUserId = null)
     {
         try
         {
@@ -36,7 +36,8 @@ public sealed class AuditLogService : IAuditLogService
                 ActionType = action,
                 IpAddress = context?.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 Timestamp = DateTime.UtcNow,
-                RecordsAffectedCount = recordsAffected
+                RecordsAffectedCount = recordsAffected,
+                TargetUserId = targetUserId
                 // IsScanned stays false: only the watchdog sets it.
             });
 

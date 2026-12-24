@@ -1,0 +1,87 @@
+@model Patient
+@{
+    ViewData["Title"] = Model.FullName;
+    var records = Model.MedicalRecords.OrderByDescending(r => r.CreatedAt).ToList();
+}
+
+<p class="mb-2"><a asp-action="Index">&larr; Back to my patients</a></p>
+
+<div class="page-head">
+    <div class="identity-block">
+        <h1>@Model.FullName</h1>
+        <div class="sub">Patient #@Model.Id &middot; assigned to @(Model.AssignedDoctor?.FullName ?? "you")</div>
+    </div>
+    <div class="page-actions">
+        <span class="tag tag-accent">Encrypted record</span>
+    </div>
+</div>
+
+<div class="chart-grid">
+    <section class="panel" aria-labelledby="records-title">
+        <div class="panel-head">
+            <h2 id="records-title">Medical records</h2>
+            <span class="hint">@records.Count entr@(records.Count == 1 ? "y" : "ies")</span>
+        </div>
+
+        @if (records.Count == 0)
+        {
+            <div class="empty-state">
+                <strong>No medical records yet</strong>
+                A clinician can add a diagnosis and prescription for this patient.
+            </div>
+        }
+        else
+        {
+            <div class="record-list">
+                @foreach (var record in records)
+                {
+                    <article class="record-card">
+                        <header>
+                            <h3>@record.CreatedAt.ToString("MMM d, yyyy")</h3>
+                            <span class="record-date mono">Record #@record.Id</span>
+                        </header>
+                        <dl>
+                            <dt>Diagnosis</dt>
+                            <dd>@record.EncryptedDiagnosis</dd>
+                            <dt>Prescription</dt>
+                            <dd>@record.EncryptedPrescription</dd>
+                            <dt>Clinician</dt>
+                            <dd>@(record.Doctor?.FullName ?? "—")</dd>
+                        </dl>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <aside class="stack">
+        <section class="panel" aria-labelledby="patient-details-title">
+            <div class="panel-head">
+                <h2 id="patient-details-title">Patient details</h2>
+            </div>
+            <dl class="meta-list">
+                <div>
+                    <dt>Date of birth</dt>
+                    <dd>@Model.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+                </div>
+                <div>
+                    <dt>Blood type</dt>
+                    <dd>@Model.BloodType</dd>
+                </div>
+                <div>
+                    <dt>National ID</dt>
+                    <dd class="mono">@Model.EncryptedNationalId</dd>
+                </div>
+                <div>
+                    <dt>Assigned doctor</dt>
+                    <dd>@(Model.AssignedDoctor?.FullName ?? "—")</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="alert-box" aria-label="Audit notice">
+            <strong>Access is audited.</strong>
+            Sensitive fields are decrypted only for this authorized view; your user, this patient and the time were written to the audit log.
+        </section>
+    </aside>
+</div>
