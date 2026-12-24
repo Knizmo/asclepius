@@ -1,6 +1,7 @@
 using Asclepius.Data;
 using Asclepius.Middleware;
 using Asclepius.Models;
+using Asclepius.Services.DLP;
 using Asclepius.Services.Audit;
 using Asclepius.Services.Security;
 using Asclepius.Services.AI;
@@ -99,6 +100,10 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 });
 
 builder.Services.AddAsclepiusAuthorization();
+
+// Safe export (#10). The limiter is a singleton because it must remember the previous exports.
+builder.Services.AddScoped<SafeExportService>();
+builder.Services.AddSingleton<DownloadRateLimiter>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
