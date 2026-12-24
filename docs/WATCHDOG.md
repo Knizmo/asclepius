@@ -44,7 +44,7 @@ On the sample data from #4 (1,909 events): 7 attacks out of 7 detected, 0 false 
 
 ## Alert text
 
-`Reason` starts with the facts: rule, count and time window. Groq adds a short sentence. It receives the rule, the account id, the time window and the count, never patient names or medical data. Without a key, or if Groq fails or takes more than 5 seconds, the alert keeps the facts only.
+`Reason` starts with the facts: rule, count and time window. Groq adds a short sentence. It receives the rule, the account id, the time window and the count, never patient names or medical data. Without a key, or if Groq fails twice or takes more than 5 seconds both times, the alert keeps the facts only.
 
 ## Settings
 
