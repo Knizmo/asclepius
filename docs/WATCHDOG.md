@@ -39,7 +39,7 @@ On the sample data from #4 (1,909 events): 7 attacks out of 7 detected, 0 false 
 
 - `IsSecurityLocked = true` blocks new logins.
 - The security stamp is changed, so an open session ends within 10 seconds.
-- The lock is written to `AuditLogs` as `ACCOUNT_LOCKED`.
+- The lock is written to `AuditLogs` as `ACCOUNT_LOCKED`. The actor is the anonymous account, because no user did it, and `TargetUserId` is the locked account.
 - An admin gets an alert but is never locked, otherwise nobody could unlock accounts.
 
 ## Alert text
@@ -52,7 +52,7 @@ Section `Watchdog` in the configuration: `IntervalSeconds` (60), `HistoryDays` (
 
 ## For the admin dashboard (#11)
 
-- To unlock: set `IsSecurityLocked = false` and `LockedAt = null`, and mark the alert as resolved. While it stays open, a new attack by the same user creates no new alert.
+- To unlock: use **Unlock** on the Accounts page. It also resolves the open alerts of the user, so a new attack creates a new alert.
 - To find the audit rows of an alert: filter `AuditLogs` by `UserId` (the account named in the alert) and by the time window in `Reason`, not by `DetectedAt`.
 
 ## Known limits

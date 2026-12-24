@@ -92,6 +92,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Revalidate cookies sooner so a security stamp change (admin lock #11, watchdog lock #9) cuts existing sessions quickly.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromSeconds(10);
+});
+
 builder.Services.AddAsclepiusAuthorization();
 
 builder.Services.AddHttpContextAccessor();
@@ -102,10 +108,6 @@ builder.Services.Configure<WatchdogOptions>(builder.Configuration.GetSection(Wat
 builder.Services.AddHttpClient();
 builder.Services.AddHostedService<WatchdogWorker>();
 
-
-// A locked user is signed out within 10 seconds: Identity re-checks the security stamp in the cookie
-// (default is 30 minutes) and the watchdog changes that stamp when it locks an account.
-builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromSeconds(10));
 
 builder.Services.AddControllersWithViews();
 

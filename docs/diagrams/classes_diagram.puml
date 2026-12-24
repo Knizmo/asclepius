@@ -17,6 +17,7 @@ class Patient {
   +DateTime DateOfBirth
   +string BloodType
   +Guid AssignedDoctorId
+  +Guid? LinkedUserId
 }
 
 class MedicalRecord {
@@ -31,6 +32,7 @@ class MedicalRecord {
 class AuditLog {
   +long Id
   +Guid UserId
+  +Guid? TargetUserId
   +int? PatientIdAccessed
   +string ActionType
   +string IpAddress
@@ -68,8 +70,10 @@ interface IDlpExportService {
 }
 
 ApplicationUser "1" -- "0..*" Patient : assignedDoctor >
+ApplicationUser "0..1" -- "0..*" Patient : linked account >
 Patient "1" *-- "0..*" MedicalRecord : has >
 ApplicationUser "1" -- "0..*" AuditLog : generates >
+ApplicationUser "0..1" -- "0..*" AuditLog : target of >
 ApplicationUser "1" -- "0..*" SecurityAlert : flagged in >
 
 MedicalRecord ..> IEncryptionService : encrypted via

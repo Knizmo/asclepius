@@ -1,0 +1,153 @@
+@model Asclepius.Models.ViewModels.Admin.AccountsViewModel
+@{
+    ViewData["Title"] = "Accounts";
+    var now = DateTimeOffset.UtcNow;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Accounts</h1>
+        <p>Lock a suspected account or restore access. Every lock and unlock is written to the audit log with you as the actor and the account as the target.</p>
+    </div>
+</div>
+
+<partial name="_AdminTabs" />
+
+@if (TempData["Status"] is string status)
+{
+    <div class="alert-box ok mb-2" role="status">@status</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert-box danger mb-2" role="alert">@error</div>
+}
+
+<section class="panel" aria-labelledby="account-search-title">
+    <div class="panel-head">
+        <h2 id="account-search-title">Find an account</h2>
+        <span class="hint">@Model.TotalCount account@(Model.TotalCount == 1 ? "" : "s")</span>
+    </div>
+    <form method="get" asp-action="Accounts" class="form-row" role="search">
+        <div class="field" style="flex:1 1 260px">
+            <label for="q">Email or full name</label>
+            <input id="q" name="q" value="@Model.Query" class="input" type="search" placeholder="e.g. dr.04" autocomplete="off" />
+        </div>
+        <button type="submit" class="button button-primary">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Query))
+        {
+            <a class="button button-ghost" asp-action="Accounts">Clear</a>
+        }
+    </form>
+</section>
+
+<section class="panel mt-2" aria-labelledby="account-list-title">
+    <div class="panel-head">
+        <h2 id="account-list-title">Portal accounts</h2>
+        <span class="hint">Page @(Model.Page) of @Model.TotalPages &middot; reserved anonymous actor hidden</span>
+    </div>
+
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>No accounts match that search</strong>
+            Try part of an email address or a full name.
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption class="visually-hidden">Portal accounts and lock status</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Account</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Linked record</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    var identityLocked = user.LockoutEnd is not null && user.LockoutEnd > now;
+                    var suspended = user.IsSecurityLocked;
+                    var isSelf = string.Equals(user.Email, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);
+                    <tr>
+                        <td>
+                            <div>@user.Email</div>
+                            <div class="record-id">@user.FullName</div>
+                        </td>
+                        <td>
+                            <span class="tag @(user.Role == "Admin" ? "tag-accent" : "tag-neutral")">@user.Role</span>
+                        </td>
+                        <td>
+                            @if (suspended)
+                            {
+                                <span class="tag tag-danger"><span class="sev-dot" aria-hidden="true"></span> Suspended</span>
+                                <div class="record-id">locked @(user.LockedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—") UTC</div>
+                            }
+                            else if (identityLocked)
+                            {
+                                <span class="tag tag-warn">Temporary lockout</span>
+                                <div class="record-id">until @user.LockoutEnd!.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                            }
+                            else
+                            {
+                                <span class="tag tag-ok">Active</span>
+                            }
+                        </td>
+                        <td>
+                            @if (Model.LinkedPatients.TryGetValue(user.Id, out var patientId))
+                            {
+                                <span class="mono">Patient #@patientId</span>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="nowrap">
+                            @if (isSelf)
+                            {
+                                <span class="muted">Current account</span>
+                            }
+                            else if (suspended || identityLocked)
+                            {
+                                <form method="post" asp-action="UnlockAccount" asp-route-id="@user.Id" style="display:inline">
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button type="submit" class="button button-sm">Unlock</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="LockAccount" asp-route-id="@user.Id" style="display:inline">
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button type="submit" class="button button-danger button-sm">Lock account</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pagination" aria-label="Account pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="button button-sm" asp-action="Accounts" asp-route-q="@Model.Query" asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                <span>Page @(Model.Page) of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="button button-sm" asp-action="Accounts" asp-route-q="@Model.Query" asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</section>

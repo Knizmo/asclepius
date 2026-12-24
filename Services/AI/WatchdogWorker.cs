@@ -75,7 +75,7 @@ public class WatchdogWorker(
 
         var audit = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
         foreach (var userId in locked)
-            await audit.LogAsync(AuditActions.AccountLocked, userId: userId);
+            await audit.LogAsync(AuditActions.AccountLocked, targetUserId: userId);
 
         logger.LogInformation("Watchdog scanned {Count} audit rows.", newLogs.Count);
     }
