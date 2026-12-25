@@ -62,4 +62,3 @@ A single place for the gaps recorded in earlier PRs and reviews. Say these plain
 - SQL Server only. No SQLite fallback.
 - No automated test project yet; final verification is scripted against the SQL Server container and recorded in `docs/DEMO.md` (ciphertext counts, RBAC matrix, attack → watchdog → lock → unlock → DLP export).
 - `dotnet build --no-incremental` is clean (0 warnings, 0 errors) on `main`; local .NET 10 SDK/runtime is pinned via `global.json` and the README prerequisites.
-- The design report PDF (#34) is updated last with final statuses; the progress report PDF (#39) is refreshed for submission.

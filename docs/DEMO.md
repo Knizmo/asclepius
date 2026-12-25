@@ -17,6 +17,9 @@ export PATH="$HOME/.dotnet:$PATH"
 # Optional: faster watchdog cycle for the live demo (default 60s)
 export Watchdog__IntervalSeconds=10
 
+# Optional: Groq alert wording. Without it alerts show the factual text only.
+export GROQ_API_KEY="<your Groq API key>"
+
 dotnet restore
 dotnet ef database update
 dotnet run -- --seed      # idempotent; links patient.01..03 on first run
@@ -28,13 +31,21 @@ dotnet run                # launch profile sets ASPNETCORE_ENVIRONMENT=Developme
 1. Install SQL Server Express and SQL Server Management Studio (or use `sqlcmd`). Use the default instance `.\SQLEXPRESS`.
 2. In `appsettings.Development.json` set both the connection string and the AES key (never commit the key):
 
+Generate the AES key with PowerShell (OpenSSL is often not installed on Windows):
+
+```powershell
+$b = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+[Convert]::ToBase64String($b)
+```
+
 ```json
 {
   "ConnectionStrings": {
     "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=AsclepiusDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
   },
   "Encryption": {
-    "Key": "<output of: openssl rand -base64 32, or any 32-byte base64 value>"
+    "Key": "<output of the PowerShell command above>"
   }
 }
 ```
@@ -43,6 +54,7 @@ dotnet run                # launch profile sets ASPNETCORE_ENVIRONMENT=Developme
 
 ```powershell
 $env:Watchdog__IntervalSeconds = "10"   # optional faster cycle for the demo
+$env:GROQ_API_KEY = "<your Groq API key>"   # optional; without it alerts keep the facts only
 dotnet restore
 dotnet ef database update
 dotnet run -- --seed
@@ -80,7 +92,7 @@ Run with `Watchdog__IntervalSeconds=10` for a quick live demo.
 2. Click **Simulate Bulk Data Theft** in the Attack simulation panel (Development only).
    - Writes `ATTACK_SIMULATION` (admin actor, `dr.05` target), 250 `VIEW_RECORD` rows over ~1 minute, and 3 `BULK_EXPORT_BLOCKED` rows, all with IP `simulation`.
    - The page redirects to `/Admin?sim=1` and refreshes every 5 seconds while you watch.
-3. Within one watchdog cycle the **AI Watchdog** scans the unscanned rows, creates a Critical `BULK_READ` and/or `EXPORT_SPREE` `SecurityAlert`, sets `dr.05` `IsSecurityLocked = true`, `LockedAt = now`, rotates the security stamp, and writes `ACCOUNT_LOCKED` (anonymous actor, `dr.05` target).
+3. Within one watchdog cycle the **AI Watchdog** scans the unscanned rows, creates one Critical `BULK_READ` `SecurityAlert` for `dr.05`, sets `dr.05` `IsSecurityLocked = true`, `LockedAt = now`, rotates the security stamp, and writes `ACCOUNT_LOCKED` (anonymous actor, `dr.05` target).
 4. **Admin views:**
    - `/Admin` and `/Admin/Alerts` show the Critical alert and reason.
    - `/Admin/Accounts` shows `dr.05@asclepius.local` as Suspended.
@@ -89,7 +101,7 @@ Run with `Watchdog__IntervalSeconds=10` for a quick live demo.
 6. **DLP export:** sign in as `dr.01`, open `/Export`, download CSV or PDF with 3 patients.
    - CSV/PDF contain masked names (`N*** H***`), national IDs (`********09`), birth year only, blood type and record count; no diagnosis or prescription.
    - Audit rows: `SAFE_EXPORT` with 3 records affected.
-7. **DLP block:** request 250 patients (or a sixth export in an hour) → HTTP 429, message on the page, and `BULK_EXPORT_BLOCKED` with 250 records. Three blocked exports in one hour trigger the Critical `EXPORT_SPREE` rule.
+7. **DLP block:** send **one** 250-patient request (or a sixth export in an hour) → HTTP 429, message on the page, and `BULK_EXPORT_BLOCKED` with 250 records. Do not send it three times: three refused exports in one hour trigger the Critical `EXPORT_SPREE` rule and lock `dr.01`, the account used for the demo.
 
 ### Verified on SQL Server 2025 container — 2026-12-25
 
