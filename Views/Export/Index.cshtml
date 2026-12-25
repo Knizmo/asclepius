@@ -6,7 +6,6 @@
 <div class="page-head">
     <div>
         <h1>Safe export</h1>
-        <p>Exports your own patients. Names, national IDs and birth dates are masked, and medical details are never included.</p>
     </div>
 </div>
 
@@ -18,11 +17,7 @@
     </div>
 }
 
-<section class="panel" aria-labelledby="export-title">
-    <div class="panel-head">
-        <h2 id="export-title">Choose the size and the format</h2>
-        <span class="hint">Every export is recorded in the audit log</span>
-    </div>
+<section class="panel">
     <form asp-action="Download" method="post" class="form-row">
         <div class="field">
             <label for="count">Number of patients</label>

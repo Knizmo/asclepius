@@ -7,11 +7,8 @@
 <div class="page-head">
     <div>
         <h1>Accounts</h1>
-        <p>Lock a suspected account or restore access. Every lock and unlock is written to the audit log with you as the actor and the account as the target.</p>
     </div>
 </div>
-
-<partial name="_AdminTabs" />
 
 @if (TempData["Status"] is string status)
 {
@@ -43,14 +40,13 @@
 <section class="panel mt-2" aria-labelledby="account-list-title">
     <div class="panel-head">
         <h2 id="account-list-title">Portal accounts</h2>
-        <span class="hint">Page @(Model.Page) of @Model.TotalPages &middot; reserved anonymous actor hidden</span>
+        <span class="hint">Page @(Model.Page) of @Model.TotalPages</span>
     </div>
 
     @if (Model.Users.Count == 0)
     {
         <div class="empty-state">
             <strong>No accounts match that search</strong>
-            Try part of an email address or a full name.
         </div>
     }
     else

@@ -11,15 +11,12 @@
     @if (Context.Request.Query["sim"] == "1")
     {
         <div class="alert-box ok mb-2" role="status">
-            Simulation launched. This page refreshes by itself until you leave it: watch for the alert and the lock.
+            Simulation running. This page refreshes automatically.
         </div>
         <script>setTimeout(() => location.reload(), 5000);</script>
     }
 
-    <p class="muted">
-        Plays a data theft by dr.05: 250 patient files opened in one minute, then 3 bulk exports.
-        No real data is used, and every row is marked "simulation" in the audit log.
-    </p>
+    <p class="muted">Target account: dr.05</p>
     <environment include="Development">
         <form asp-controller="AttackSimulation" asp-action="Run" method="post">
             <button type="submit" class="button button-danger">Simulate Bulk Data Theft</button>

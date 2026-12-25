@@ -1,8 +1,32 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using Asclepius.Services.Security
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="home">
+    <div>
+        <h1>A medical records portal where every access is <em>recorded</em>, sensitive data is <em>encrypted</em>, and abnormal behaviour is <em>stopped</em>.</h1>
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <a class="button button-primary" asp-controller="Admin" asp-action="Index">Open the security dashboard</a>
+        }
+        else if (User.IsInRole(Roles.Doctor))
+        {
+            <a class="button button-primary" asp-controller="Doctor" asp-action="Index">Open my patients</a>
+        }
+        else if (User.IsInRole(Roles.Patient))
+        {
+            <a class="button button-primary" asp-controller="Patient" asp-action="Index">Open my record</a>
+        }
+        else
+        {
+            <a class="button button-primary" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+        }
+    </div>
+    <div class="figure" aria-hidden="true">
+        <img src="~/img/icon.svg" alt="" width="300" height="310" asp-append-version="true" />
+        <span class="left recorded">Recorded</span>
+        <span class="right encrypted">Encrypted</span>
+        <span class="left stopped">Stopped</span>
+    </div>
+</section>

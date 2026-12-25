@@ -2,12 +2,19 @@
 @using Asclepius.Models
 @using Asclepius.Services.Security
 @inject SignInManager<ApplicationUser> SignInManager
+@{
+    var here = $"{ViewContext.RouteData.Values["controller"]}/{ViewContext.RouteData.Values["action"]}";
+    string? Current(string page) => here == page || (page == "Doctor/Index" && here.StartsWith("Doctor/")) ? "page" : null;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Asclepius</title>
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" asp-append-version="true" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/icon.png" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Asclepius.styles.css" asp-append-version="true" />
@@ -17,12 +24,7 @@
     <header class="app-header">
         <div class="app-header-inner">
             <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
-                <svg class="brand-mark" viewBox="0 0 32 32" role="img" aria-label="Asclepius">
-                    <rect x="1" y="1" width="30" height="30" rx="8" fill="#0d6468"/>
-                    <path d="M16 7v18M7 16h18" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-                    <circle cx="16" cy="16" r="3.2" fill="#e2f1f0"/>
-                </svg>
-                <span>Asclepius</span>
+                <img src="~/img/logo.svg" alt="Asclepius" class="brand-logo" width="122" height="42" asp-append-version="true" />
             </a>
 
             <nav class="app-nav" aria-label="Primary">
@@ -30,24 +32,24 @@
                 {
                     @if (User.IsInRole(Roles.Admin))
                     {
-                        <a asp-area="" asp-controller="Admin" asp-action="Index">Overview</a>
-                        <a asp-area="" asp-controller="Admin" asp-action="Alerts">Alerts</a>
-                        <a asp-area="" asp-controller="Admin" asp-action="AuditLogs">Audit logs</a>
-                        <a asp-area="" asp-controller="Admin" asp-action="Accounts">Accounts</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Index" aria-current="@Current("Admin/Index")">Overview</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Alerts" aria-current="@Current("Admin/Alerts")">Alerts</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="AuditLogs" aria-current="@Current("Admin/AuditLogs")">Audit logs</a>
+                        <a asp-area="" asp-controller="Admin" asp-action="Accounts" aria-current="@Current("Admin/Accounts")">Accounts</a>
                     }
                     else if (User.IsInRole(Roles.Doctor))
                     {
-                        <a asp-area="" asp-controller="Doctor" asp-action="Index">My patients</a>
-                        <a asp-area="" asp-controller="Export" asp-action="Index">Safe export</a>
+                        <a asp-area="" asp-controller="Doctor" asp-action="Index" aria-current="@Current("Doctor/Index")">My patients</a>
+                        <a asp-area="" asp-controller="Export" asp-action="Index" aria-current="@Current("Export/Index")">Safe export</a>
                     }
                     else if (User.IsInRole(Roles.Patient))
                     {
-                        <a asp-area="" asp-controller="Patient" asp-action="Index">My record</a>
+                        <a asp-area="" asp-controller="Patient" asp-action="Index" aria-current="@Current("Patient/Index")">My record</a>
                     }
                 }
                 else
                 {
-                    <a asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Index" aria-current="@Current("Home/Index")">Home</a>
                 }
             </nav>
 
@@ -61,7 +63,8 @@
 
     <footer class="app-footer">
         <div class="app-footer-inner">
-            <span>&copy; 2026 Asclepius — synthetic data, security demonstration</span>
+            <img src="~/img/icon.svg" alt="" class="footer-mark" width="25" height="26" asp-append-version="true" />
+            <span class="footer-text">&copy; 2026 Asclepius</span>
             <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
