@@ -102,15 +102,18 @@ public class AdminController : Controller
 
     [HttpGet]
     public async Task<IActionResult> AuditLogs(
-        Guid? userId = null, int? patientId = null, string? action = null,
+        Guid? userId = null, int? patientId = null, string? actionType = null,
         DateTime? from = null, DateTime? to = null, int page = 1)
     {
         page = Math.Max(1, page);
-        var query = _db.AuditLogs.AsNoTracking().Include(a => a.User).AsQueryable();
+        var query = _db.AuditLogs.AsNoTracking()
+            .Include(a => a.User)
+            .Include(a => a.TargetUser)
+            .AsQueryable();
 
         if (userId is not null) query = query.Where(a => a.UserId == userId);
         if (patientId is not null) query = query.Where(a => a.PatientIdAccessed == patientId);
-        if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => a.ActionType == action);
+        if (!string.IsNullOrWhiteSpace(actionType)) query = query.Where(a => a.ActionType == actionType);
         if (from is not null) query = query.Where(a => a.Timestamp >= from.Value.Date);
         if (to is not null) query = query.Where(a => a.Timestamp < to.Value.Date.AddDays(1));
 
@@ -134,7 +137,7 @@ public class AdminController : Controller
         {
             UserId = userId,
             PatientId = patientId,
-            Action = action,
+            ActionType = actionType,
             From = from,
             To = to,
             Page = page,
@@ -228,11 +231,26 @@ public class AdminController : Controller
     {
         var user = await _users.FindByIdAsync(id.ToString());
         if (user is null) return NotFound();
+        if (user.Id == AnonymousActor.Id)
+        {
+            TempData["Error"] = "The reserved anonymous audit actor cannot be modified.";
+            return RedirectToAction(nameof(Accounts), new { q, page });
+        }
 
         user.IsSecurityLocked = false;
         user.LockedAt = null;
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
+
+        // Unlocking closes the user's open alerts so a repeated attack can raise a fresh one (#9/#12).
+        var openAlerts = await _db.SecurityAlerts
+            .Where(a => a.TargetUserId == user.Id && !a.IsResolved)
+            .ToListAsync();
+        foreach (var alert in openAlerts)
+        {
+            alert.IsResolved = true;
+            alert.Status = "Resolved";
+        }
 
         var result = await _users.UpdateAsync(user);
         if (!result.Succeeded)
@@ -241,6 +259,7 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Accounts), new { q, page });
         }
 
+        await _db.SaveChangesAsync();
         await _audit.LogAsync(AuditActions.AccountUnlocked, targetUserId: user.Id);
 
         TempData["Status"] = $"{user.Email} unlocked. The account can sign in again.";

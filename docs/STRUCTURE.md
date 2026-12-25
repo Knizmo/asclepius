@@ -44,7 +44,7 @@ Asclepius/
 │   │   ├── WatchdogOptions.cs
 │   │   ├── AuditAnomalyDetector.cs
 │   │   ├── WatchdogWorker.cs
-│   │   └── Spike/                        # issue #4 prototype, not wired into the app
+│   │   └── Spike/                        # issue #4 detectors, used by the watchdog (#9)
 │   │       ├── SPIKE-NOTES.md            # findings, recommendation, proposed rules
 │   │       ├── SpikeModels.cs
 │   │       ├── SampleDataGenerator.cs
@@ -54,7 +54,7 @@ Asclepius/
 │   │       ├── AlertTextWriter.cs
 │   │       └── Fixtures/                 # audit-sample.json, audit-sample.answers.json
 │   └── DLP/                              # Knizmo
-│       ├── PiiMaskingService.cs
+│       ├── PiiMasker.cs, ExportPdf.cs
 │       ├── SafeExportService.cs
 │       └── DownloadRateLimiter.cs
 ├── Middleware/

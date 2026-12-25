@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
@@ -36,7 +36,8 @@ public sealed class AlertTextWriter(HttpClient http, string? apiKey, string mode
     public async Task<AlertText> WriteAsync(SpikeAlert alert)
     {
         string? problem = null;
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        // Groq sometimes misses one call, so try twice before using the template.
+        for (var attempt = 1; attempt <= 2 && !string.IsNullOrWhiteSpace(apiKey); attempt++)
         {
             try
             {

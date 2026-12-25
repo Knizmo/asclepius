@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @using Asclepius.Models
 @using Asclepius.Services.Security
 @inject SignInManager<ApplicationUser> SignInManager
@@ -38,6 +38,7 @@
                     else if (User.IsInRole(Roles.Doctor))
                     {
                         <a asp-area="" asp-controller="Doctor" asp-action="Index">My patients</a>
+                        <a asp-area="" asp-controller="Export" asp-action="Index">Safe export</a>
                     }
                     else if (User.IsInRole(Roles.Patient))
                     {

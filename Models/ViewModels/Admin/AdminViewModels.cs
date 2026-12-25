@@ -16,7 +16,7 @@ public sealed class AuditLogListViewModel
 {
     public Guid? UserId { get; init; }
     public int? PatientId { get; init; }
-    public string? Action { get; init; }
+    public string? ActionType { get; init; }
     public DateTime? From { get; init; }
     public DateTime? To { get; init; }
     public int Page { get; init; }
