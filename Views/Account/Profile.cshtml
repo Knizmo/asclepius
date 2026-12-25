@@ -2,23 +2,15 @@
     ViewData["Title"] = "My profile";
 }
 
-<h1 class="h3">My profile</h1>
+<div class="page-head">
+    <h1>My profile</h1>
+</div>
 
-<table class="table table-sm w-auto">
-    <tbody>
-        <tr><th scope="row">Email</th><td>@ViewData["Email"]</td></tr>
-        <tr><th scope="row">Full name</th><td>@ViewData["FullName"]</td></tr>
-        <tr><th scope="row">Role (ApplicationUser.Role)</th><td><code>@ViewData["RoleProperty"]</code></td></tr>
-        <tr><th scope="row">Identity roles</th><td><code>@string.Join(", ", (IList<string>)ViewData["IdentityRoles"]!)</code></td></tr>
-        <tr><th scope="row">Suspended by watchdog</th><td>@(ViewData["IsSecurityLocked"] is true ? "yes" : "no")</td></tr>
-        <tr><th scope="row">Identity lockout ends</th><td>@(ViewData["LockoutEnd"]?.ToString() ?? "not locked")</td></tr>
-    </tbody>
-</table>
-
-<h2 class="h5 mt-4">Claims</h2>
-<ul class="small">
-    @foreach (var claim in (IList<string>)ViewData["Claims"]!)
-    {
-        <li><code>@claim</code></li>
-    }
-</ul>
+<section class="panel">
+    <dl class="kv">
+        <dt>Email</dt><dd>@ViewData["Email"]</dd>
+        <dt>Full name</dt><dd>@ViewData["FullName"]</dd>
+        <dt>Role</dt><dd>@ViewData["RoleProperty"]</dd>
+        <dt>Status</dt><dd>@(ViewData["IsSecurityLocked"] is true ? "Suspended" : "Active")</dd>
+    </dl>
+</section>

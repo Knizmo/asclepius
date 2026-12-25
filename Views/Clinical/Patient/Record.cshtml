@@ -25,7 +25,6 @@
         {
             <div class="empty-state">
                 <strong>No medical records yet</strong>
-                Records appear here after a clinician adds a diagnosis or prescription.
             </div>
         }
         else
@@ -71,11 +70,6 @@
                     <dd>@(Model.AssignedDoctor?.FullName ?? "—")</dd>
                 </div>
             </dl>
-        </section>
-
-        <section class="alert-box" aria-label="Privacy notice">
-            <strong>Private to you.</strong>
-            You are viewing only the record linked to your account. This read was written to the audit log.
         </section>
     </aside>
 </div>

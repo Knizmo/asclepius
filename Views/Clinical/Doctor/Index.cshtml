@@ -10,14 +10,13 @@
 <div class="page-head">
     <div>
         <h1>My patients</h1>
-        <p>@totalCount patient@(totalCount == 1 ? "" : "s") assigned to you. Opening a chart is recorded in the audit log.</p>
+        <p>@totalCount patient@(totalCount == 1 ? "" : "s")</p>
     </div>
 </div>
 
 <section class="panel" aria-labelledby="patient-search-title">
     <div class="panel-head">
         <h2 id="patient-search-title">Find a patient</h2>
-        <span class="hint">Search by name</span>
     </div>
     <form method="get" asp-action="Index" class="form-row" role="search">
         <div class="field" style="flex:1 1 260px">
@@ -42,9 +41,6 @@
     {
         <div class="empty-state">
             <strong>@(string.IsNullOrWhiteSpace(query) ? "No patients assigned" : "No patients match that name")</strong>
-            @(string.IsNullOrWhiteSpace(query)
-                ? "Patients appear here once an administrator assigns them to your account."
-                : "Try a shorter name, or clear the search to see all assigned patients.")
         </div>
     }
     else

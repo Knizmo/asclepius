@@ -27,7 +27,6 @@
         {
             <div class="empty-state">
                 <strong>No medical records yet</strong>
-                A clinician can add a diagnosis and prescription for this patient.
             </div>
         }
         else
@@ -77,11 +76,6 @@
                     <dd>@(Model.AssignedDoctor?.FullName ?? "—")</dd>
                 </div>
             </dl>
-        </section>
-
-        <section class="alert-box" aria-label="Audit notice">
-            <strong>Access is audited.</strong>
-            Sensitive fields are decrypted only for this authorized view; your user, this patient and the time were written to the audit log.
         </section>
     </aside>
 </div>

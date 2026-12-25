@@ -1,6 +1,16 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="page-head">
+    <h1>Privacy</h1>
+</div>
+
+<section class="panel prose">
+    <ul class="mb-0">
+        <li>All patients in this portal are synthetic. No real medical data is used.</li>
+        <li>Opening a patient record is written to the audit log with the user, the patient, the time and the IP address.</li>
+        <li>Diagnoses, prescriptions and national IDs are encrypted in the database.</li>
+        <li>Exports mask names, national IDs and birth dates.</li>
+    </ul>
+</section>
