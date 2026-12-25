@@ -25,6 +25,8 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Safe Export (DLP)](docs/DLP.md)
 - [Audit Logging](docs/AUDIT.md)
 - [AI Watchdog](docs/WATCHDOG.md)
+- [Demo Script & Verification](docs/DEMO.md)
+- [Known Limitations](docs/LIMITATIONS.md)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack
