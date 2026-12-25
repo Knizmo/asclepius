@@ -10,6 +10,7 @@ Every sensitive action is written to the `AuditLogs` table: who did it, what, wh
 | `UNAUTHORIZED_ACCESS` | a visitor is refused a page: wrong role, or not signed in | cookie events in `Program.cs` |
 | `LOGIN_FAIL` | a sign-in fails: wrong password, locked out, or suspended | `Areas/Identity/Pages/Account/Login.cshtml.cs` |
 | `BULK_EXPORT`, `BULK_EXPORT_BLOCKED` | export code calls `IAuditLogService.LogAsync(...)` directly with the row count (#10) | export code |
+| `ACCOUNT_LOCKED`, `ACCOUNT_UNLOCKED` | an admin locks or unlocks an account on the security dashboard (#11), or the watchdog locks it (#9, written under the anonymous account); the actor is `UserId`, the affected account is `TargetUserId` | `Controllers/AdminController` |
 
 Names are constants in `Services/Audit/AuditActions.cs`. Each row stores `UserId`, `PatientIdAccessed` (nullable), `ActionType`, `IpAddress`, `Timestamp` (UTC) and `RecordsAffectedCount`. `IsScanned` stays `false`: only the watchdog (#9) sets it. Successful logins are not recorded.
 

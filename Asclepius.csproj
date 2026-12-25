@@ -22,6 +22,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
     <PackageReference Include="Microsoft.ML.TimeSeries" Version="6.0.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 

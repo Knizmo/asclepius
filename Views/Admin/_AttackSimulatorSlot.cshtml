@@ -1,0 +1,28 @@
+<section class="panel" id="attack-simulator" aria-labelledby="sim-title">
+    <div class="panel-head">
+        <h2 id="sim-title">Attack simulation</h2>
+        <span class="tag tag-warn">Demo only</span>
+    </div>
+
+    @if (TempData["SimulationError"] is string error)
+    {
+        <div class="alert-box danger mb-2" role="alert">@error</div>
+    }
+    @if (Context.Request.Query["sim"] == "1")
+    {
+        <div class="alert-box ok mb-2" role="status">
+            Simulation launched. This page refreshes by itself until you leave it: watch for the alert and the lock.
+        </div>
+        <script>setTimeout(() => location.reload(), 5000);</script>
+    }
+
+    <p class="muted">
+        Plays a data theft by dr.05: 250 patient files opened in one minute, then 3 bulk exports.
+        No real data is used, and every row is marked "simulation" in the audit log.
+    </p>
+    <environment include="Development">
+        <form asp-controller="AttackSimulation" asp-action="Run" method="post">
+            <button type="submit" class="button button-danger">Simulate Bulk Data Theft</button>
+        </form>
+    </environment>
+</section>

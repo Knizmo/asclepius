@@ -1,0 +1,10 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    string Active(string name) => string.Equals(action, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<nav class="tabs" aria-label="Security dashboard">
+    <a asp-action="Index" class="@Active("Index")">Overview</a>
+    <a asp-action="Alerts" class="@Active("Alerts")">Alerts</a>
+    <a asp-action="AuditLogs" class="@Active("AuditLogs")">Audit logs</a>
+    <a asp-action="Accounts" class="@Active("Accounts")">Accounts</a>
+</nav>

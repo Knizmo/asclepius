@@ -1,0 +1,36 @@
+@model Asclepius.Models.ViewModels.ForbiddenViewModel
+@{
+    ViewData["Title"] = "Access refused";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Access refused</h1>
+        <p>@Model.Message</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="alert-box danger" role="alert">
+        <strong>403 — Forbidden.</strong>
+        @Model.Detail
+    </div>
+    <p class="mt-2 mb-0">
+        @if (User.IsInRole(Asclepius.Services.Security.Roles.Admin))
+        {
+            <a class="button" asp-controller="Admin" asp-action="Index">Back to security dashboard</a>
+        }
+        else if (User.IsInRole(Asclepius.Services.Security.Roles.Doctor))
+        {
+            <a class="button" asp-controller="Doctor" asp-action="Index">Back to my patients</a>
+        }
+        else if (User.IsInRole(Asclepius.Services.Security.Roles.Patient))
+        {
+            <a class="button" asp-controller="Patient" asp-action="Index">Back to my record</a>
+        }
+        else
+        {
+            <a class="button" asp-controller="Home" asp-action="Index">Home</a>
+        }
+    </p>
+</section>

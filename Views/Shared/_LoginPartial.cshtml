@@ -3,29 +3,29 @@
 @using Asclepius.Services.Security
 @inject SignInManager<ApplicationUser> SignInManager
 
-<ul class="navbar-nav">
+<ul class="user-menu" style="list-style:none;margin:0;padding:0">
     @if (SignInManager.IsSignedIn(User))
     {
-        @if (User.IsInRole(Roles.Admin))
-        {
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Admin</a>
-            </li>
-        }
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-controller="Account" asp-action="Profile">@User.Identity?.Name</a>
+        <li>
+            <a class="user-chip" asp-controller="Account" asp-action="Profile" title="Account profile">
+                <span class="avatar" aria-hidden="true">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant())</span>
+                <span class="user-email">@User.Identity?.Name</span>
+                @if (User.IsInRole(Roles.Admin)) { <span class="role-tag">Admin</span> }
+                else if (User.IsInRole(Roles.Doctor)) { <span class="role-tag">Doctor</span> }
+                else if (User.IsInRole(Roles.Patient)) { <span class="role-tag">Patient</span> }
+            </a>
         </li>
-        <li class="nav-item">
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout"
+        <li>
+            <form asp-area="Identity" asp-page="/Account/Logout"
                   asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+                <button type="submit" class="link-button">Log out</button>
             </form>
         </li>
     }
     else
     {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
+        <li>
+            <a class="button button-sm" asp-area="Identity" asp-page="/Account/Login">Log in</a>
         </li>
     }
 </ul>
