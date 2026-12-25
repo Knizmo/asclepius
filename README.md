@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="wwwroot/img/logo-dark.png">
+  <img src="wwwroot/img/logo.png" alt="Asclepius" width="360">
+</picture>
+
 # Asclepius
 
 ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, field-level encryption, AI watchdog alerting, and DLP-safe exports.

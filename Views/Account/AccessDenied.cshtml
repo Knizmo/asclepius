@@ -2,20 +2,13 @@
     ViewData["Title"] = "Access denied";
 }
 
-<div class="alert alert-warning" role="alert">
-    <h1 class="h4">403 — Access denied</h1>
-    <p class="mb-1">Your account is signed in but is not allowed to open this page.</p>
-    @if (ViewData["Role"] is string role)
-    {
-        <p class="mb-1">Current role: <code>@role</code></p>
-    }
-    @if (ViewData["ReturnUrl"] is string returnUrl && !string.IsNullOrEmpty(returnUrl))
-    {
-        <p class="mb-0 small text-muted">Requested: <code>@returnUrl</code></p>
-    }
+<div class="page-head">
+    <div>
+        <h1>Access denied</h1>
+        <p>Your account is not allowed to open this page.</p>
+    </div>
 </div>
 
-<p>
-    <a class="btn btn-outline-secondary btn-sm" asp-controller="Home" asp-action="Index">Back to home</a>
-    <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Profile">My profile</a>
-</p>
+<div class="page-actions">
+    <a class="button button-primary" asp-controller="Home" asp-action="Index">Back to home</a>
+</div>

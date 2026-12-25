@@ -16,35 +16,25 @@
 <div class="page-head">
     <div>
         <h1>Security operations</h1>
-        <p>Live audit trail, alerts and account state. Alerts are created by the AI watchdog (#9); actions here are written to the audit log.</p>
-    </div>
-    <div class="page-actions">
-        <a class="button button-primary" asp-action="AuditLogs">Open audit logs</a>
     </div>
 </div>
-
-<partial name="_AdminTabs" />
 
 <div class="stat-row">
     <a class="stat @(Model.ActiveAlerts > 0 ? "is-alert" : "")" asp-action="Alerts" asp-route-status="open">
         <span class="stat-label">Active alerts</span>
         <span class="stat-value">@Model.ActiveAlerts</span>
-        <span class="stat-note">Unresolved security alerts</span>
     </a>
     <a class="stat @(Model.HighSeverityAlerts > 0 ? "is-alert" : "")" asp-action="Alerts" asp-route-status="open">
         <span class="stat-label">High / critical</span>
         <span class="stat-value">@Model.HighSeverityAlerts</span>
-        <span class="stat-note">Unresolved, highest severity</span>
     </a>
     <a class="stat" asp-action="Accounts">
         <span class="stat-label">Locked accounts</span>
         <span class="stat-value">@Model.LockedAccounts</span>
-        <span class="stat-note">Suspended by security</span>
     </a>
     <div class="stat">
-        <span class="stat-label">Audit events</span>
+        <span class="stat-label">Audit events, last 24 h</span>
         <span class="stat-value">@Model.AuditEvents24h</span>
-        <span class="stat-note">Written in the last 24 hours</span>
     </div>
 </div>
 
@@ -59,7 +49,6 @@
         {
             <div class="empty-state">
                 <strong>No security alerts yet</strong>
-                The watchdog has not raised any anomaly. Seeded baseline activity is normal.
             </div>
         }
         else
