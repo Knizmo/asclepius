@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="wwwroot/img/logo-dark.png">
+  <img src="wwwroot/img/logo.png" alt="Asclepius" width="360">
+</picture>
+
 # Asclepius
 
 ASP.NET Core MVC medical records portal (1-month MVP) focused on auditability, field-level encryption, AI watchdog alerting, and DLP-safe exports.
@@ -20,6 +25,8 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Safe Export (DLP)](docs/DLP.md)
 - [Audit Logging](docs/AUDIT.md)
 - [AI Watchdog](docs/WATCHDOG.md)
+- [Demo Script & Verification](docs/DEMO.md)
+- [Known Limitations](docs/LIMITATIONS.md)
 - [Compte rendu d'avancement (PDF)](docs/rapport/Compte_Rendu_Avancement_Asclepius.pdf)
 - [UML Diagrams](docs/diagrams/)
 
