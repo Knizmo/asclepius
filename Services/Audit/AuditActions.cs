@@ -1,7 +1,7 @@
-﻿namespace Asclepius.Services.Audit;
+namespace Asclepius.Services.Audit;
 
 /// <summary>
-/// The seven ActionType values written to AuditLogs. Spelled exactly as docs/SCHEMA.md and the
+/// The nine ActionType values written to AuditLogs. Spelled exactly as docs/SCHEMA.md and the
 /// seeded data spell them, so the watchdog rules can match on them.
 /// </summary>
 public static class AuditActions
