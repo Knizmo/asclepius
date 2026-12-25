@@ -1,6 +1,6 @@
 # Known Limitations
 
-A single place for the gaps recorded in earlier PRs and reviews. Say these plainly in the defense rather than overstating the implementation.
+A single place for the gaps recorded in earlier PRs and reviews. Say these plainly in the defense rather than overstating the implementation. Final update: 2026-12-25.
 
 ## Encryption (#6)
 
@@ -15,7 +15,7 @@ A single place for the gaps recorded in earlier PRs and reviews. Say these plain
 
 - **App-level append-only.** `AuditLogAppendOnlyInterceptor` blocks EF edits/deletes and only allows `IsScanned` / `ScannedAt`. `ExecuteUpdate`, `ExecuteDelete`, raw SQL and direct database access bypass it. Real tamper protection needs database permissions or a trigger.
 - **Lost rows under failure.** `LogAsync` never throws; if the audit insert fails, the request continues and only an application log line remains.
-- **Shared anonymous actor.** All anonymous / unknown-email events use the reserved account `00000000-0000-0000-0000-00000000a0a0`. The watchdog (#9) must not treat it as one person; the admin account list hides it.
+- **Shared anonymous actor.** All anonymous / unknown-email events use the reserved account `00000000-0000-0000-0000-00000000a0a0`. The watchdog ignores it as a single behavioural entity; the admin account list hides it.
 - **Expired cookies look like refusals.** A signed-in user whose cookie expired is written as `UNAUTHORIZED_ACCESS` under the anonymous actor, indistinguishable from a refusal.
 - **Foreign-key edge.** `PatientIdAccessed` references `Patients`; a success response for a non-existent patient id fails to save its audit row (logged only).
 - **IP address** is the direct connection address; behind a reverse proxy it needs forwarded-headers configuration.
@@ -23,31 +23,43 @@ A single place for the gaps recorded in earlier PRs and reviews. Say these plain
 
 ## Identity and admin (#5, #11)
 
-- **Two lock mechanisms.** Identity lockout (`LockoutEnd`) from failed passwords and watchdog suspension (`IsSecurityLocked`/`LockedAt`) are separate. Admin unlock clears both. Locking rotates the security stamp and revalidates cookies within one minute, but an already-issued cookie could be used until revalidation.
+- **Two lock mechanisms.** Identity lockout (`LockoutEnd`) from failed passwords and watchdog suspension (`IsSecurityLocked`/`LockedAt`) are separate. Admin unlock clears both. Locking rotates the security stamp and cookies are revalidated every **10 seconds** (`SecurityStampValidatorOptions.ValidationInterval`), so an issued cookie can be used for up to that window.
 - **No self-service registration.** Accounts come from the seeder or an administrator.
-- **No alert resolution UI.** `/Admin/Alerts` displays severity/status and links to the audit trail, but does not mark alerts resolved; `IsResolved` is read-only for now.
-- **Simulator slot only.** `/Admin` reserves the panel for #12; the trigger is not implemented here.
+- **Alert resolution is tied to Unlock.** `/Admin/Accounts` Unlock marks the user's open alerts `IsResolved = true`, `Status = "Resolved"`; there is no separate Resolve button and no way to resolve an alert without unlocking the account. This is intentional for the demo so a repeated attack raises a fresh alert.
+- **Admin cannot be locked from the dashboard or by the watchdog.** The signed-in admin and the reserved anonymous actor are protected; a different admin account could lock its peer.
 - **Clinical link.** A patient login only sees a record when `Patient.LinkedUserId` is set. The seeder links `patient.01..03` to the three lowest unlinked synthetic rows; other accounts show an empty state.
 
-## AI Watchdog prototype (#4, pending #9)
+## AI Watchdog (#9)
 
-- Synthetic fixtures only; 0 false alarms on easy data does not prove behaviour on noisy traffic.
-- ML.NET is blind for new accounts until history exists; rules are noisy for new accounts because the baseline is the first 7 days of the whole dataset.
-- No committed automated tests; the spike runner lives outside the repo.
-- Hard-coded Groq model name/payload must become settings in #9.
-- `MlDetector` refits per user per metric; #9 needs a bounded window/cache.
-- `AlertTextWriter` takes a raw `HttpClient`; #9 should use `IHttpClientFactory`.
-- Publish size grows (~110 MB → ~389 MB) while the spike code and ML packages ship in Release; #9 replaces them.
+- **Synthetic fixtures only.** The 7/7 attacks and 0 false alarms were measured on synthetic data written by the team; thresholds are not tuned on noisy real traffic.
+- **New-account protection.** `OFF_HOURS` and `NEW_IP_VOLUME` wait until 7 days after the user's first audit row; ML.NET also needs history. A brand-new account therefore gets less behavioural coverage.
+- **Rules vs ML coverage.** Rules miss slow leaks; ML misses explicit refusals/export sprees. The combination is needed. A slow leak can become the new normal for ML.NET after several days.
+- **Only `BULK_READ` and `EXPORT_SPREE` lock.** Other rules raise High/Medium alerts only. Admins receive alerts but are never locked.
+- **No committed automated tests.** The spike runner lives outside the repo; verification is scripted against the SQL Server container and recorded in `docs/DEMO.md`.
+- **Groq wording is optional and external.** Model name is a setting (`Watchdog:GroqModel`); key comes from `GROQ_API_KEY` and is never committed. `IHttpClientFactory` is used, with one retry and a 5 s timeout. If Groq is unavailable, the alert keeps the factual template.
+- **History is bounded to 14 days** by `Watchdog:HistoryDays`; per-user ML.NET detectors are still refit each cycle (fine for the demo scale, not a production-scale optimisation).
+- **Spike code still ships.** The `Services/AI/Spike/` detectors are used in production paths and the ML.NET packages remain in the publish output (~110 MB → ~389 MB); they were not removed after #9.
+- **Alert → audit link is indirect.** `SecurityAlert` has no FK to `AuditLogs`; use `UserId` + the time window in `Reason` (documented in `docs/WATCHDOG.md`), not `DetectedAt` alone.
 
-## Current pipeline gaps (#9, #10, #12)
+## DLP safe export (#10)
 
-The full attack-to-alert-to-export demo is not yet complete:
+- **Counters are in memory.** `DownloadRateLimiter` restarts with the app and multiple instances would count separately.
+- **Export scope.** Only a doctor's own patients, max 100 per export and 5 exports per hour; 429 returns a page message, not a JSON error. CSV and PDF contain masked name, national ID, birth year, blood type, record count, and no diagnosis/prescription. Patient id, blood type and record count stay visible.
+- **Masked is not anonymous.** The patient number can be re-linked by anyone with database access.
+- **PDF license.** QuestPDF Community license is free for learning projects; commercial use needs a license review.
+- **Bulk export block audit.** A refused request writes `BULK_EXPORT_BLOCKED` with the requested count; three refused exports in one hour trigger the Critical `EXPORT_SPREE` watchdog rule.
 
-- **#9** live watchdog cron/worker, auto-lock, actual `SecurityAlert` rows.
-- **#10** PII-masked CSV/PDF export and bulk download rate limiting.
-- **#12** "Simulate Bulk Data Theft" trigger wired into the admin slot.
+## Attack simulation (#12)
 
-## Platform
+- **Development only.** `AttackSimulationController` returns 404 outside Development; the button is rendered only in Development. It writes false activity under `dr.05`'s name.
+- **Fixed target.** The simulation expects seeded `dr.05@asclepius.local`; if it is locked the page shows a clear error and writes nothing.
+- **Writes AuditLogs directly.** Simulated rows use their own user/time/IP (`simulation`), bypassing `AuditLogService`; they are still normal `AuditLogs` rows and the append-only interceptor permits new inserts.
+- **Auto-refresh.** After launch the overview reloads every 5 seconds while `?sim=1` remains in the URL; navigate away to stop.
+- **Replay requires Unlock.** Unlock on `/Admin/Accounts` resolves the open alert; otherwise the watchdog suppresses a new alert for the same user while an equal/higher alert is open.
+
+## Platform / verification
 
 - SQL Server only. No SQLite fallback.
-- No automated test project yet; verification is scripted against the SQL Server container and recorded in `docs/DEMO.md`.
+- No automated test project yet; final verification is scripted against the SQL Server container and recorded in `docs/DEMO.md` (ciphertext counts, RBAC matrix, attack → watchdog → lock → unlock → DLP export).
+- `dotnet build --no-incremental` is clean (0 warnings, 0 errors) on `main`; local .NET 10 SDK/runtime is pinned via `global.json` and the README prerequisites.
+- The design report PDF (#34) is updated last with final statuses; the progress report PDF (#39) is refreshed for submission.
