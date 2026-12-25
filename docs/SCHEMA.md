@@ -71,7 +71,7 @@ Indexes:
 | `UserId` | uniqueidentifier | No | FK -> `AspNetUsers.Id` (the actor). |
 | `TargetUserId` | uniqueidentifier | Yes | FK -> `AspNetUsers.Id` (the affected account for admin actions such as `ACCOUNT_LOCKED`/`ACCOUNT_UNLOCKED`; #11). |
 | `PatientIdAccessed` | int | Yes | FK -> `Patients.Id` (null for bulk/non-patient actions). |
-| `ActionType` | nvarchar(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`; admin actions added in #11: `ACCOUNT_LOCKED`, `ACCOUNT_UNLOCKED`. |
+| `ActionType` | nvarchar(100) | No | Diagram values: `VIEW_RECORD`, `EDIT_RECORD`, `SAFE_EXPORT`, `BULK_EXPORT`, `BULK_EXPORT_BLOCKED`, `LOGIN_FAIL`, `UNAUTHORIZED_ACCESS`; admin actions added in #11: `ACCOUNT_LOCKED`, `ACCOUNT_UNLOCKED`; demo action added in #12: `ATTACK_SIMULATION`. |
 | `IpAddress` | nvarchar(64) | No | |
 | `Timestamp` | datetime2 | No | |
 | `RecordsAffectedCount` | int | No | |

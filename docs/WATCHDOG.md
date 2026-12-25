@@ -55,6 +55,25 @@ Section `Watchdog` in the configuration: `IntervalSeconds` (60), `HistoryDays` (
 - To unlock: use **Unlock** on the Accounts page. It also resolves the open alerts of the user, so a new attack creates a new alert.
 - To find the audit rows of an alert: filter `AuditLogs` by `UserId` (the account named in the alert) and by the time window in `Reason`, not by `DetectedAt`.
 
+## Attack simulation (#12)
+
+The admin overview has a **Simulate Bulk Data Theft** button for the live demo. One click plays an attack by `dr.05`:
+
+1. It writes one `ATTACK_SIMULATION` row: the admin is the actor, the doctor is the target.
+2. It writes 250 `VIEW_RECORD` rows spread over one minute.
+3. It asks the real export limiter (#10) for 3 exports of 250 patients. All are refused and written as `BULK_EXPORT_BLOCKED`.
+
+The button never creates the alert or the lock. The watchdog finds the rows in its next cycle and reacts as it would to a real attack. The simulated rows have the IP address `simulation`, so they are easy to recognise.
+
+To play it again, unlock `dr.05` on the Accounts page. For a faster demo, start the app with a 10-second cycle:
+
+```powershell
+$env:Watchdog__IntervalSeconds = "10"
+dotnet run
+```
+
+The button is for admins only and works only in the Development environment, because it writes false activity under the name of a doctor.
+
 ## Known limits
 
 - An attack is detected at the next cycle, so up to 60 seconds after it starts.
