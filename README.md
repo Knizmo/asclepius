@@ -27,6 +27,7 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [AI Watchdog](docs/WATCHDOG.md)
 - [Demo Script & Verification](docs/DEMO.md)
 - [Known Limitations](docs/LIMITATIONS.md)
+- [Compte rendu d'avancement (PDF)](docs/rapport/Compte_Rendu_Avancement_Asclepius.pdf)
 - [UML Diagrams](docs/diagrams/)
 
 ## Tech Stack
