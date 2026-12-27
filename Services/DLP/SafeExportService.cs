@@ -37,13 +37,17 @@ public class SafeExportService(ApplicationDbContext db)
             p.Records)).ToList();
     }
 
+    /// <summary>
+    /// Tabs and UTF-16, so Excel makes six columns on every Windows language (#43).
+    /// Excel splits commas or semicolons only when they match the regional settings of the PC.
+    /// </summary>
     public static byte[] ToCsv(IEnumerable<ExportRow> rows)
     {
-        var csv = new StringBuilder("PatientId,Name,NationalId,BirthYear,BloodType,Records\r\n");
+        var csv = new StringBuilder("PatientId\tName\tNationalId\tBirthYear\tBloodType\tRecords\r\n");
         foreach (var r in rows)
-            csv.Append($"{r.PatientId},{r.Name},{r.NationalId},{r.BirthYear},{r.BloodType},{r.Records}\r\n");
+            csv.Append($"{r.PatientId}\t{r.Name}\t{r.NationalId}\t{r.BirthYear}\t{r.BloodType}\t{r.Records}\r\n");
 
-        // The BOM at the start tells Excel the file is UTF-8, so accents are displayed correctly.
-        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
+        // The BOM at the start tells Excel the encoding, so accents are displayed correctly.
+        return [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(csv.ToString())];
     }
 }

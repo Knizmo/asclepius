@@ -15,6 +15,14 @@ The patient number, the blood type and the number of records are not masked. The
 
 `SafeExportService` masks the rows before the CSV or the PDF is created, so both formats get the same masked data.
 
+## CSV format
+
+The CSV uses **tabs** between the values and **UTF-16 LE with a BOM** (#43). Excel splits a comma or a semicolon only when it matches the regional settings of Windows, so a comma file opens in one column on a French PC. Tabs work with every setting.
+
+There is no `sep=` line: it is not data, other programs read it as a row, and with it Excel ignores the BOM and breaks the accents.
+
+To read the file from code, give both options, for example in Python: `pd.read_csv("patients-masked.csv", sep="\t", encoding="utf-16")`.
+
 ## Limits
 
 - 100 patients per export.

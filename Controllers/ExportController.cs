@@ -34,7 +34,7 @@ public class ExportController(
         await audit.LogAsync(AuditActions.SafeExport, recordsAffected: rows.Count);
         return format == "pdf"
             ? File(ExportPdf.Create(rows), "application/pdf", "patients-masked.pdf")
-            : File(SafeExportService.ToCsv(rows), "text/csv", "patients-masked.csv");
+            : File(SafeExportService.ToCsv(rows), "text/csv; charset=utf-16", "patients-masked.csv");
 
     }
 }
