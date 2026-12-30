@@ -1,0 +1,36 @@
+@startuml activity_export_diagram
+' Diagramme d'activité 2 : export masqué d'une liste de patients
+
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam activityBackgroundColor #F6EFE0
+skinparam activityBorderColor #0D6468
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #0D6468
+skinparam activityStartColor #0D6468
+skinparam activityEndColor #0D6468
+skinparam conditionEndStyle hline
+
+start
+:Choisir le nombre de patients
+et le format (CSV ou PDF);
+if (Plus de 100 patients, ou
+déjà 5 exports dans l'heure ?) then (non)
+  :Lire uniquement les patients
+  de ce médecin;
+  :Masquer le nom, l'identifiant national
+  et la date de naissance;
+  :Enregistrer SAFE_EXPORT;
+  :Télécharger le fichier;
+  stop
+else (oui)
+  :Enregistrer BULK_EXPORT_BLOCKED,
+  refuser l'export (HTTP 429);
+  stop
+endif
+@enduml

@@ -1,84 +1,109 @@
-@startuml Asclepius_ClassDiagram
-skinparam classAttributeIconSize 0
+@startuml classes_diagram
+' Diagramme de classes : données de l'application et services de sécurité
 
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam roundCorner 10
+skinparam classBackgroundColor #F6EFE0
+skinparam classHeaderBackgroundColor #CFE1E0
+skinparam classBorderColor #0D6468
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 40
+hide empty members
+
+' Classes métier (noms identiques au code)
 class ApplicationUser {
-  +Guid Id
-  +string FullName
-  +string Role
-  +bool IsSecurityLocked
-  +DateTime? LockedAt
+  Id : Guid
+  FullName : string
+  Role : string
+  IsSecurityLocked : bool
+  LockedAt : DateTime?
 }
 
 class Patient {
-  +int Id
-  +string NationalIdHash
-  +string EncryptedNationalId
-  +string FullName
-  +DateTime DateOfBirth
-  +string BloodType
-  +Guid AssignedDoctorId
-  +Guid? LinkedUserId
+  Id : int
+  NationalIdHash : string
+  EncryptedNationalId : string
+  FullName : string
+  DateOfBirth : DateTime
+  BloodType : string
+  AssignedDoctorId : Guid
+  LinkedUserId : Guid?
 }
 
 class MedicalRecord {
-  +int Id
-  +int PatientId
-  +Guid DoctorId
-  +string EncryptedDiagnosis
-  +string EncryptedPrescription
-  +DateTime CreatedAt
+  Id : int
+  PatientId : int
+  DoctorId : Guid
+  EncryptedDiagnosis : string
+  EncryptedPrescription : string
+  CreatedAt : DateTime
 }
 
 class AuditLog {
-  +long Id
-  +Guid UserId
-  +Guid? TargetUserId
-  +int? PatientIdAccessed
-  +string ActionType
-  +string IpAddress
-  +DateTime Timestamp
-  +int RecordsAffectedCount
-  +bool IsScanned
-  +DateTime? ScannedAt
+  Id : long
+  UserId : Guid
+  TargetUserId : Guid?
+  PatientIdAccessed : int?
+  ActionType : string
+  IpAddress : string
+  Timestamp : DateTime
+  RecordsAffectedCount : int
+  IsScanned : bool
+  ScannedAt : DateTime?
 }
 
 class SecurityAlert {
-  +int Id
-  +Guid TargetUserId
-  +string Severity
-  +string Reason
-  +double AnomalyScore
-  +bool IsResolved
-  +DateTime DetectedAt
+  Id : int
+  TargetUserId : Guid
+  Severity : string
+  Reason : string
+  AnomalyScore : double
+  IsResolved : bool
+  DetectedAt : DateTime
+  Status : string
 }
 
+' Services de sécurité
 interface IEncryptionService {
-  +string Encrypt(string plainText)
-  +string Decrypt(string cipherText)
+  Encrypt(plainText) : string
+  Decrypt(cipherText) : string
 }
 
-interface IAuditService {
-  +Task LogAsync(string userId, int? patientId, string action, int count)
+interface IAuditLogService {
+  LogAsync(...) : Task
 }
 
-interface IAiWatchdogService {
-  +Task EvaluateRecentLogsAsync()
+class WatchdogWorker {
+  ScanAsync() : Task
 }
 
-interface IDlpExportService {
-  +Task<byte[]> ExportMaskedCsvAsync(IEnumerable<Patient> patients, string requestedByUserId)
+class SafeExportService {
+  GetRowsAsync(...) : Task
 }
 
-ApplicationUser "1" -- "0..*" Patient : assignedDoctor >
-ApplicationUser "0..1" -- "0..*" Patient : linked account >
-Patient "1" *-- "0..*" MedicalRecord : has >
-ApplicationUser "1" -- "0..*" AuditLog : generates >
-ApplicationUser "0..1" -- "0..*" AuditLog : target of >
-ApplicationUser "1" -- "0..*" SecurityAlert : flagged in >
+' Relations entre les données
+ApplicationUser "1" -- "0..*" Patient : suit >
+ApplicationUser "0..1" -- "0..1" Patient : est relié à >
+ApplicationUser "1" -- "0..*" MedicalRecord : rédige >
+Patient "1" *-- "0..*" MedicalRecord : contient >
+ApplicationUser "1" -- "0..*" AuditLog : génère >
+ApplicationUser "0..1" -- "0..*" AuditLog : est la cible de >
+ApplicationUser "1" -- "0..*" SecurityAlert : est visé par >
+Patient "0..1" -- "0..*" AuditLog : est concerné par >
 
-MedicalRecord ..> IEncryptionService : encrypted via
-IAiWatchdogService ..> AuditLog : reads
-IAiWatchdogService ..> SecurityAlert : creates
-IAiWatchdogService ..> ApplicationUser : locks
-IDlpExportService ..> IAuditService : logs export
+' Utilisation des services
+MedicalRecord ..> IEncryptionService : chiffré par
+Patient ..> IEncryptionService : chiffré par
+Patient <.. SafeExportService : lit et masque
+AuditLog <.. IAuditLogService : écrit
+AuditLog <.. WatchdogWorker : lit
+SecurityAlert <.. WatchdogWorker : crée
+ApplicationUser <.. WatchdogWorker : suspend
 @enduml
