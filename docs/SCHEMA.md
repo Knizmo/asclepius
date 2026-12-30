@@ -133,7 +133,9 @@ All domain FKs use `DeleteBehavior.Restrict` to prevent accidental data loss and
 | Diagram source | Schema mapping |
 | --- | --- |
 | `classes_diagram.puml` | Every class/property name and type reflected in models (Guids used for Identity-backed IDs). |
-| `activity_doctor_backend_diagram.puml` | Supports `VIEW_RECORD`/`EDIT_RECORD`/`SAFE_EXPORT`/`BULK_EXPORT_BLOCKED`/`LOGIN_FAIL`/`UNAUTHORIZED_ACCESS` audit actions and `IsSecurityLocked` check. |
+| `activity_doctor_backend_diagram.puml` | Supports the `LOGIN_FAIL`/`UNAUTHORIZED_ACCESS`/`VIEW_RECORD` audit actions, plus the `IsSecurityLocked` and `AssignedDoctorId` checks. |
+| `activity_export_diagram.puml` | Supports the `BULK_EXPORT_BLOCKED`/`SAFE_EXPORT` audit actions with `RecordsAffectedCount`; only the doctor's own patients (`AssignedDoctorId`) are exported. |
 | `activity_ai_watchdog_diagram.puml` | Supports anomaly scan fields (`Timestamp`, `UserId`, counts, `IsScanned`/`ScannedAt` marker), `SecurityAlert` insert, and `IsSecurityLocked`/`LockedAt` update. |
 | `sequence_diagram.puml` | Supports the blocked bulk export audit (`BULK_EXPORT_BLOCKED`, `RecordsAffectedCount`), the watchdog's `IsScanned = 0` scan + mark, alert creation, and user lock. |
 | `use_case_diagram.puml` | Supports RBAC users, audit logging include, watchdog analyze/auto-lock extend, admin alert review. |
+| `database_diagram.puml` | The five main tables with their columns, SQL Server types, primary keys and foreign keys. One line links two tables even when there are two foreign keys (`Patients`: `AssignedDoctorId` and `LinkedUserId`; `AuditLogs`: `UserId` and `TargetUserId`). |

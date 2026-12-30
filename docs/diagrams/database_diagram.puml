@@ -75,7 +75,9 @@ entity "SecurityAlerts" as Alertes {
   Status : nvarchar(30)
 }
 
-' Un seul trait relie deux tables, même avec deux clés étrangères
+' Un seul trait relie deux tables, même avec deux clés étrangères :
+' - Patients : AssignedDoctorId (médecin) et LinkedUserId (compte du patient, facultatif)
+' - AuditLogs : UserId (auteur) et TargetUserId (compte visé, facultatif)
 Comptes ||--o{ Patients
 Patients ||--o{ Dossiers
 Comptes ||--o{ Journal

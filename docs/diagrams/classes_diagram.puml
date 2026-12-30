@@ -13,7 +13,7 @@ skinparam classBackgroundColor #F6EFE0
 skinparam classHeaderBackgroundColor #CFE1E0
 skinparam classBorderColor #0D6468
 skinparam classAttributeIconSize 0
-skinparam nodesep 25
+skinparam nodesep 12
 skinparam ranksep 40
 hide empty members
 
@@ -94,11 +94,13 @@ ApplicationUser "0..1" -- "0..1" Patient : est relié à >
 ApplicationUser "1" -- "0..*" MedicalRecord : rédige >
 Patient "1" *-- "0..*" MedicalRecord : contient >
 ApplicationUser "1" -- "0..*" AuditLog : génère >
+ApplicationUser "0..1" -- "0..*" AuditLog : est la cible de >
 ApplicationUser "1" -- "0..*" SecurityAlert : est visé par >
 Patient "0..1" -- "0..*" AuditLog : est concerné par >
 
 ' Utilisation des services
 MedicalRecord ..> IEncryptionService : chiffré par
+Patient ..> IEncryptionService : chiffré par
 Patient <.. SafeExportService : lit et masque
 AuditLog <.. IAuditLogService : écrit
 AuditLog <.. WatchdogWorker : lit

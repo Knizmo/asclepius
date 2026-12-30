@@ -42,8 +42,9 @@ end
 Watchdog -> Base : Lire les lignes\nnon analysées
 Base --> Watchdog : Trois exports\nrefusés
 Watchdog -> Watchdog : Appliquer les\nrègles et le modèle
-alt risque critique
-  Watchdog -> Base : Créer une alerte,\nsuspendre le compte
+Watchdog -> Base : Créer\nune alerte
+opt risque critique
+  Watchdog -> Base : Suspendre\nle compte
 end
 Watchdog -> Base : Marquer les lignes\ncomme analysées
 
