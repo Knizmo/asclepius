@@ -1,46 +1,60 @@
-@startuml Asclepius_UseCase
+@startuml use_case_diagram
+' Diagramme de cas d'utilisation : qui peut faire quoi dans le portail
+
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam roundCorner 10
+skinparam nodesep 9
+skinparam ranksep 60
+skinparam actorBackgroundColor #F6EFE0
+skinparam actorBorderColor #0D6468
+skinparam usecaseBackgroundColor #F6EFE0
+skinparam usecaseBorderColor #0D6468
+skinparam rectangleBorderColor #0D6468
 left to right direction
-skinparam packageStyle rectangle
 
 actor "Patient" as Patient
-actor "Doctor" as Doctor
-actor "Security Admin" as Admin
-actor "AI Watchdog\n(Background Service)" as AI
+actor "Médecin" as Medecin
+actor "Administrateur" as Admin
+actor "Watchdog IA\n(service)" as Watchdog
 
-rectangle "Asclepius Medical Portal" {
-  usecase "Login & Authenticate (RBAC)" as UC_Login
-  usecase "View Own Medical History" as UC_ViewOwn
-  usecase "View Assigned Patient Records" as UC_ViewPatient
-  usecase "Create / Update Diagnosis\n(Auto-Encrypted)" as UC_EditRecord
-  usecase "Export Records\n(DLP PII-Masked)" as UC_Export
-  usecase "Log Access Event" as UC_AuditLog
-  usecase "Analyze Audit Logs\nfor Anomalies" as UC_Analyze
-  usecase "Auto-Lock Compromised\nAccount" as UC_AutoLock
-  usecase "Review Alerts & Audit Trail" as UC_Dashboard
-  usecase "Unlock / Suspend Accounts" as UC_ManageUsers
-  usecase "Trigger Attack Simulation" as UC_SimAttack
+rectangle "Portail Asclepius" {
+  usecase "S'authentifier" as Connexion
+  usecase "Consulter son dossier" as SonDossier
+  usecase "Consulter ses patients" as SesPatients
+  usecase "Exporter une liste masquée" as Export
+  usecase "Enregistrer l'accès\ndans le journal d'audit" as Journal
+  usecase "Analyser le journal d'audit" as Analyse
+  usecase "Suspendre un compte\nautomatiquement" as Suspension
+  usecase "Consulter les alertes\net le journal d'audit" as Alertes
+  usecase "Bloquer ou débloquer un compte" as Comptes
+  usecase "Simuler une attaque" as Simulation
 }
 
-Patient --> UC_Login
-Patient --> UC_ViewOwn
+' Actions de chaque acteur
+Patient --> Connexion
+Patient --> SonDossier
 
-Doctor --> UC_Login
-Doctor --> UC_ViewPatient
-Doctor --> UC_EditRecord
-Doctor --> UC_Export
+Medecin --> Connexion
+Medecin --> SesPatients
+Medecin --> Export
 
-Admin --> UC_Login
-Admin --> UC_Dashboard
-Admin --> UC_ManageUsers
-Admin --> UC_SimAttack
+Admin --> Connexion
+Admin --> Alertes
+Admin --> Comptes
+Admin --> Simulation
 
-' Automatic audit logging
-UC_ViewOwn ..> UC_AuditLog : <<include>>
-UC_ViewPatient ..> UC_AuditLog : <<include>>
-UC_EditRecord ..> UC_AuditLog : <<include>>
-UC_Export ..> UC_AuditLog : <<include>>
+' Tout accès à un dossier est enregistré
+SonDossier ..> Journal : <<include>>
+SesPatients ..> Journal : <<include>>
+Export ..> Journal : <<include>>
 
-' AI Watchdog triggers
-AI --> UC_Analyze
-UC_AutoLock ..> UC_Analyze : <<extend>>\n[Risk > Threshold]
+' Surveillance automatique
+Watchdog --> Analyse
+Suspension ..> Analyse : <<extend>>\n[risque critique]
 @enduml

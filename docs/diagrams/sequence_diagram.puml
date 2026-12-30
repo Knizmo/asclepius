@@ -1,41 +1,56 @@
-@startuml Asclepius_SequenceDiagram
+@startuml sequence_diagram
+' Diagramme de séquence : tentative de copie massive par un compte détourné
+
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam participantBackgroundColor #F6EFE0
+skinparam participantBorderColor #0D6468
+skinparam actorBackgroundColor #F6EFE0
+skinparam actorBorderColor #0D6468
+skinparam databaseBackgroundColor #F6EFE0
+skinparam databaseBorderColor #0D6468
+skinparam sequenceLifeLineBorderColor #0D6468
+skinparam sequenceDividerBackgroundColor #F6EFE0
+skinparam sequenceDividerBorderColor #0D6468
+skinparam sequenceGroupBorderColor #0D6468
+skinparam sequenceGroupBackgroundColor #F6EFE0
+hide footbox
 autonumber
-actor "Compromised Doctor" as Doc
-participant "ClinicalController" as Ctrl
-participant "AuditService" as Audit
-database "SQL Server Database" as DB
-participant "AiWatchdogService" as AI
-actor "Security Admin" as Admin
 
-Doc -> Ctrl : GET /Clinical/ExportAll (Bulk Request: 250 records)
-activate Ctrl
+actor "Compte\ndétourné" as Compte
+participant "Portail" as Portail
+participant "Journal\nd'audit" as Journal
+database "Base de\ndonnées" as Base
+participant "Watchdog\nIA" as Watchdog
+actor "Adminis-\ntrateur" as Admin
 
-Ctrl -> Audit : LogAsync(doctorId, null, "BULK_EXPORT_BLOCKED", 250)
-activate Audit
-Audit -> DB : INSERT INTO AuditLogs
-Audit --> Ctrl : Logged
-deactivate Audit
-
-Ctrl --> Doc : HTTP 429 Too Many Requests (DLP Rate Limit Blocked)
-deactivate Ctrl
-
-== Asynchronous AI Watchdog Scan ==
-
-AI -> DB : SELECT AuditLogs WHERE IsScanned = 0
-activate AI
-DB --> AI : Returns 250 export attempts by doctorId
-
-AI -> AI : Calculate anomaly score\n(Volume spike + off-hours check)
-
-alt Anomaly Score > High Risk Threshold
-  AI -> DB : INSERT INTO SecurityAlerts (Severity="High", Score=0.96)
-  AI -> DB : UPDATE AspNetUsers SET IsSecurityLocked = true
+== Tentative de copie massive ==
+loop trois fois
+  Compte -> Portail : Exporter\n250 patients
+  Portail -> Portail : Vérifier\nla limite
+  Portail -> Journal : Enregistrer\nle refus
+  Journal -> Base : Ajouter\nBULK_EXPORT_\nBLOCKED
+  Portail --> Compte : Refus\n(HTTP 429)
 end
-AI -> DB : UPDATE AuditLogs SET IsScanned = 1, ScannedAt = now
-deactivate AI
 
-== Admin Response ==
+== Analyse au cycle suivant ==
+Watchdog -> Base : Lire les lignes\nnon analysées
+Base --> Watchdog : Trois exports\nrefusés
+Watchdog -> Watchdog : Appliquer les\nrègles et le modèle
+alt risque critique
+  Watchdog -> Base : Créer une alerte,\nsuspendre le compte
+end
+Watchdog -> Base : Marquer les lignes\ncomme analysées
 
-Admin -> DB : Views Admin Security Dashboard
-DB --> Admin : Displays High-Severity Alert & Locked Account
+== Réaction ==
+Compte -> Portail : Nouvelle requête
+Portail --> Compte : Session\nfermée
+Admin -> Portail : Ouvrir le tableau de bord
+Portail -> Base : Lire les alertes et les comptes
+Portail --> Admin : Alerte critique, compte suspendu
 @enduml

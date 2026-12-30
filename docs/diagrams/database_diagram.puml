@@ -1,0 +1,85 @@
+@startuml database_diagram
+' Modèle logique de la base de données SQL Server (PK : clé primaire, FK : clé étrangère)
+
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam roundCorner 10
+skinparam classBackgroundColor #F6EFE0
+skinparam classHeaderBackgroundColor #CFE1E0
+skinparam classBorderColor #0D6468
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+hide circle
+
+entity "AspNetUsers" as Comptes {
+  **Id** : uniqueidentifier <<PK>>
+  --
+  FullName : nvarchar(200)
+  Email : nvarchar(256)
+  Role : nvarchar(50)
+  IsSecurityLocked : bit
+  LockedAt : datetime2
+}
+
+entity "Patients" as Patients {
+  **Id** : int <<PK>>
+  --
+  NationalIdHash : nvarchar(128)
+  EncryptedNationalId : nvarchar(max)
+  FullName : nvarchar(200)
+  DateOfBirth : datetime2
+  BloodType : nvarchar(10)
+  AssignedDoctorId : uniqueidentifier <<FK>>
+  LinkedUserId : uniqueidentifier <<FK>>
+}
+
+entity "MedicalRecords" as Dossiers {
+  **Id** : int <<PK>>
+  --
+  PatientId : int <<FK>>
+  DoctorId : uniqueidentifier <<FK>>
+  EncryptedDiagnosis : nvarchar(max)
+  EncryptedPrescription : nvarchar(max)
+  CreatedAt : datetime2
+}
+
+entity "AuditLogs" as Journal {
+  **Id** : bigint <<PK>>
+  --
+  UserId : uniqueidentifier <<FK>>
+  TargetUserId : uniqueidentifier <<FK>>
+  PatientIdAccessed : int <<FK>>
+  ActionType : nvarchar(100)
+  IpAddress : nvarchar(64)
+  Timestamp : datetime2
+  RecordsAffectedCount : int
+  IsScanned : bit
+  ScannedAt : datetime2
+}
+
+entity "SecurityAlerts" as Alertes {
+  **Id** : int <<PK>>
+  --
+  TargetUserId : uniqueidentifier <<FK>>
+  Severity : nvarchar(50)
+  Reason : nvarchar(500)
+  AnomalyScore : float
+  IsResolved : bit
+  DetectedAt : datetime2
+  Status : nvarchar(30)
+}
+
+' Un seul trait relie deux tables, même avec deux clés étrangères
+Comptes ||--o{ Patients
+Patients ||--o{ Dossiers
+Comptes ||--o{ Journal
+Comptes ||--o{ Alertes
+Comptes ||--o{ Dossiers
+Patients |o--o{ Journal
+@enduml
