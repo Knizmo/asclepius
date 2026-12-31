@@ -1,48 +1,43 @@
-@startuml Asclepius_Activity_AI_Watchdog
-title Activity Diagram 2: AI Watchdog Background Auditing Loop
+@startuml activity_ai_watchdog_diagram
+' Diagramme d'activité 3 : un cycle du watchdog IA
 
-|AI Watchdog Service|
+' Mise en forme
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam ArrowColor #0D6468
+skinparam ArrowFontSize 13
+skinparam activityBackgroundColor #F6EFE0
+skinparam activityBorderColor #0D6468
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #0D6468
+skinparam activityStartColor #0D6468
+skinparam activityEndColor #0D6468
+skinparam conditionEndStyle hline
+
 start
-:Wake Up on Scheduled Interval (e.g., Every 60s);
-
-|SQL Database|
-:Query Unscanned AuditLogs (IsScanned = 0, Sliding Time Window);
-
-|AI Watchdog Service|
-if (New Logs Found?) then (no)
-  :Sleep Until Next Cycle;
-  stop
-else (yes)
-endif
-
-:Group Logs by UserId & Extract Features\n(Request Frequency, Records Exported, Hour of Day, Failed Auth);
-
-:Run Anomaly Scoring Model\n(ML.NET Spike Detection / Risk Scorer);
-
-if (AnomalyScore > High-Risk Threshold?) then (no)
-  if (AnomalyScore > Warning Threshold?) then (yes)
-    |SQL Database|
-    :Insert Low/Medium SecurityAlert (IsResolved = false);
-  else (Normal Behavior)
+:Lire les lignes d'audit non analysées
+(toutes les 60 secondes);
+if (Nouvelles lignes ?) then (oui)
+  :Charger les 14 derniers jours
+  pour comparer;
+  :Appliquer les règles et le modèle
+  ML.NET à chaque utilisateur;
+  if (Anomalie détectée ?) then (oui)
+    :Créer une alerte pour l'anomalie
+    la plus grave;
+    if (Gravité critique ?) then (oui)
+      :Suspendre le compte
+      et fermer sa session;
+    else (non)
+    endif
+  else (non)
   endif
-  |AI Watchdog Service|
-  :Mark Logs as Audited (IsScanned = true, ScannedAt = now);
+  :Marquer les lignes comme analysées;
   stop
-
-else (High Risk Detected!)
-  |SQL Database|
-  fork
-    :Insert High/Critical SecurityAlert\n(TargetUserId, Score, Plain-English Reason);
-  fork again
-    :Update AspNetUsers\nSET IsSecurityLocked = true, LockedAt = Now;
-  end fork
-
-  |Admin Security Dashboard|
-  :Surface Active Alert Banner & Locked User Badge;
-
-  |AI Watchdog Service|
-  :Mark Logs as Audited (IsScanned = true, ScannedAt = now);
+else (non)
+  :Attendre le cycle suivant;
+  stop
 endif
-
-stop
 @enduml

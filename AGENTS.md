@@ -87,7 +87,7 @@ podman start asclepius-mssql-2025-express   # localhost:14334, db AsclepiusDb, s
 | `docs/AUDIT.md` | audit capture, append-only interceptor, anonymous actor |
 | `docs/SCHEMA.md` | tables, columns, indexes, diagram alignment |
 | `docs/DATABASE.md` | SQL Server setup for a new machine |
-| `docs/diagrams/*.puml` | the five UML diagrams (source of truth for entities) |
+| `docs/diagrams/*.puml` | the seven UML diagrams (source of truth for entities) |
 
 Diagrams are authoritative for entity and field names. If code and diagram disagree, fix the diagram only when the code is right — and say so in the PR.
 

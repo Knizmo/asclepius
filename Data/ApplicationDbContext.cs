@@ -60,13 +60,23 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(p => p.BloodType).HasMaxLength(10).IsRequired();
             entity.Property(p => p.AssignedDoctorId).IsRequired();
 
+            entity.Property(p => p.LinkedUserId);
+
             entity.HasIndex(p => p.AssignedDoctorId);
             entity.HasIndex(p => p.NationalIdHash).IsUnique();
+            entity.HasIndex(p => p.LinkedUserId)
+                .IsUnique()
+                .HasFilter("[LinkedUserId] IS NOT NULL");
 
             entity.HasOne(p => p.AssignedDoctor)
                 .WithMany(u => u.AssignedPatients)
                 .HasForeignKey(p => p.AssignedDoctorId)
                 .HasPrincipalKey(u => u.Id)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.LinkedUser)
+                .WithMany()
+                .HasForeignKey(p => p.LinkedUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -107,10 +117,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(a => a.IpAddress).HasMaxLength(64).IsRequired();
             entity.Property(a => a.Timestamp).IsRequired();
             entity.Property(a => a.RecordsAffectedCount).IsRequired();
+            entity.Property(a => a.TargetUserId);
             entity.Property(a => a.IsScanned).IsRequired();
             entity.Property(a => a.ScannedAt);
 
             entity.HasIndex(a => a.UserId);
+            entity.HasIndex(a => a.TargetUserId);
             entity.HasIndex(a => a.PatientIdAccessed);
             entity.HasIndex(a => a.ActionType);
             entity.HasIndex(a => a.Timestamp);
@@ -120,6 +132,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(a => a.User)
                 .WithMany(u => u.AuditLogs)
                 .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.TargetUser)
+                .WithMany()
+                .HasForeignKey(a => a.TargetUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(a => a.Patient)

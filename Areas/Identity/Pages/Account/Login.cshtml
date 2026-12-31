@@ -4,10 +4,13 @@
     ViewData["Title"] = "Log in";
 }
 
-<h1 class="h3">@ViewData["Title"]</h1>
-
-<div class="row">
-    <div class="col-md-5">
+<div class="login">
+    <div class="login-brand">
+        <img src="~/img/icon-dark.svg" alt="" class="login-mark" width="300" height="310" asp-append-version="true" />
+        <img src="~/img/logo-dark.svg" alt="Asclepius" class="login-logo" width="240" height="83" asp-append-version="true" />
+    </div>
+    <div class="login-form">
+        <h1>@ViewData["Title"]</h1>
         <section>
             <form id="account" method="post">
                 <input type="hidden" asp-for="ReturnUrl" />

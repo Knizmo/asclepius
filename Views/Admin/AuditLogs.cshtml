@@ -1,0 +1,168 @@
+@using Asclepius.Services.Audit
+@model Asclepius.Models.ViewModels.Admin.AuditLogListViewModel
+@{
+    ViewData["Title"] = "Audit logs";
+    string ActionClass(string action) => action switch
+    {
+        AuditActions.UnauthorizedAccess => "tag-danger",
+        AuditActions.LoginFail => "tag-warn",
+        AuditActions.AccountLocked => "tag-danger",
+        AuditActions.AccountUnlocked => "tag-ok",
+        AuditActions.SafeExport or AuditActions.BulkExport => "tag-info",
+        AuditActions.BulkExportBlocked => "tag-warn",
+        _ => "tag-neutral"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1>Audit logs</h1>
+    </div>
+</div>
+
+<section class="panel" aria-labelledby="log-filter-title">
+    <div class="panel-head">
+        <h2 id="log-filter-title">Filter audit trail</h2>
+        <span class="hint">@Model.TotalCount row@(Model.TotalCount == 1 ? "" : "s")</span>
+    </div>
+    <form method="get" asp-action="AuditLogs" class="form-row" role="search">
+        <div class="field">
+            <label for="userId">User</label>
+            <select id="userId" name="userId" class="select">
+                <option value="">All users</option>
+                @foreach (var user in Model.Users)
+                {
+                    <option value="@user.Id" selected="@(Model.UserId == user.Id)">@user.Email — @user.Role</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="patientId">Patient id</label>
+            <input id="patientId" name="patientId" type="number" min="1" class="input" value="@Model.PatientId" placeholder="Any" style="width:8rem" />
+        </div>
+        <div class="field">
+            <label for="actionType">Action</label>
+            <select id="actionType" name="actionType" class="select">
+                <option value="">All actions</option>
+                @foreach (var a in AuditActions.All)
+                {
+                    <option value="@a" selected="@(Model.ActionType == a)">@a</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="from">From (UTC)</label>
+            <input id="from" name="from" type="date" class="input" value="@Model.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="field">
+            <label for="to">To (UTC)</label>
+            <input id="to" name="to" type="date" class="input" value="@Model.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        <button type="submit" class="button button-primary">Apply filters</button>
+        <a class="button button-ghost" asp-action="AuditLogs">Reset</a>
+    </form>
+</section>
+
+<section class="panel mt-2" aria-labelledby="log-list-title">
+    <div class="panel-head">
+        <h2 id="log-list-title">Audit trail</h2>
+        <span class="hint">Newest first &middot; page @(Model.Page) of @Model.TotalPages</span>
+    </div>
+
+    @if (Model.Logs.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>No audit rows match these filters</strong>
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption class="visually-hidden">Audit log rows matching the current filters</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Timestamp (UTC)</th>
+                        <th scope="col">User</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col" class="num">Count</th>
+                        <th scope="col">Target</th>
+                        <th scope="col">IP</th>
+                        <th scope="col">Scanned</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var log in Model.Logs)
+                {
+                    <tr>
+                        <td class="nowrap"><span class="mono">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</span></td>
+                        <td>
+                            @(log.User?.Email ?? log.UserId.ToString())
+                            <div class="record-id mono">@log.UserId.ToString()[..8]</div>
+                        </td>
+                        <td><span class="tag @ActionClass(log.ActionType)">@log.ActionType</span></td>
+                        <td>
+                            @if (log.PatientIdAccessed is int pid)
+                            {
+                                <a asp-action="AuditLogs" asp-route-patientId="@pid" asp-route-actionType="@log.ActionType">#@pid</a>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="num">@log.RecordsAffectedCount</td>
+                        <td>
+                            @if (log.TargetUser is not null)
+                            {
+                                @log.TargetUser.Email
+                            }
+                            else if (log.TargetUserId is Guid tid)
+                            {
+                                <span class="mono">@tid.ToString()[..8]</span>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="mono">@log.IpAddress</td>
+                        <td>
+                            @if (log.IsScanned)
+                            {
+                                <span class="tag tag-ok" title="@log.ScannedAt?.ToString("yyyy-MM-dd HH:mm:ss") UTC">Yes</span>
+                            }
+                            else
+                            {
+                                <span class="tag tag-neutral">Pending</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pagination" aria-label="Audit log pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="button button-sm" asp-action="AuditLogs"
+                       asp-route-userId="@Model.UserId" asp-route-patientId="@Model.PatientId"
+                       asp-route-actionType="@Model.ActionType" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
+                       asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                <span>Page @(Model.Page) of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="button button-sm" asp-action="AuditLogs"
+                       asp-route-userId="@Model.UserId" asp-route-patientId="@Model.PatientId"
+                       asp-route-actionType="@Model.ActionType" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
+                       asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</section>

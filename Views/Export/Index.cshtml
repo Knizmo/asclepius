@@ -1,0 +1,29 @@
+@using Asclepius.Services.DLP
+@{
+    ViewData["Title"] = "Safe export";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Safe export</h1>
+    </div>
+</div>
+
+@if (ViewData["Blocked"] is true)
+{
+    <div class="alert-box danger mb-2" role="alert">
+        Export blocked: the limit is @DownloadRateLimiter.MaxPatients patients per export
+        and @DownloadRateLimiter.MaxExportsPerHour exports per hour. This attempt was recorded.
+    </div>
+}
+
+<section class="panel">
+    <form asp-action="Download" method="post" class="form-row">
+        <div class="field">
+            <label for="count">Number of patients</label>
+            <input id="count" name="count" type="number" min="1" value="50" class="input" />
+        </div>
+        <button type="submit" name="format" value="csv" class="button button-primary">Download CSV</button>
+        <button type="submit" name="format" value="pdf" class="button">Download PDF</button>
+    </form>
+</section>
