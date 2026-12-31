@@ -29,6 +29,7 @@ and only Yushi5058 runs `dotnet ef migrations add`.**
 - [Known Limitations](docs/LIMITATIONS.md)
 - [Compte rendu d'avancement (PDF)](docs/rapport/Compte_Rendu_Avancement_Asclepius.pdf)
 - [UML Diagrams](docs/diagrams/)
+- [Design Report (PDF, French)](docs/rapport/Rapport_Conception_Asclepius.pdf)
 
 ## Tech Stack
 
